@@ -1,10 +1,12 @@
 import hashlib
+import io
 import json
 import re
 import unittest
+from unittest.mock import patch
 from urllib.parse import quote
 
-from scripts.build_download_pages import FORMATS, OFFICIAL, REPOSITORY, ROOT, published_downloads, render
+from scripts.build_download_pages import OFFICIAL, REPOSITORY, ROOT, published_downloads, render, verified_yandex_apk
 
 
 def fixture():
@@ -38,11 +40,45 @@ class DownloadPagesTests(unittest.TestCase):
             for key, asset in downloads.items():
                 self.assertIn(f'data-download="{key}" href="{asset["github"]}"', new)
                 if russian:
-                    self.assertIn(f'{FORMATS[key]} · {asset["version"]}</strong>', new)
+                    self.assertIn(f'data-download="{key}-official" href="{asset["official"]}"', new)
             if russian:
-                self.assertIn(f'data-download="android-official" href="{downloads["android"]["official"]}"', new)
-            preserved = r'<a\b[^>]*href="(?:https://(?:storage\.yandexcloud\.net|testflight\.apple\.com|apps\.apple\.com)/|#iphone-guide)[^"]*"[^>]*>[^<]*'
+                self.assertIn(f'data-download="android-primary" href="{downloads["android"]["official"]}"', new)
+                self.assertIn('data-label="android">Скачать APK</span>', new)
+                self.assertIn('data-version="android">5.1.4 · APK · 1 МБ</em>', new)
+                self.assertIn('data-version="windows">5.1.0 · .exe · 1 МБ</em>', new)
+                self.assertIn('data-version="mac">Apple Silicon 5.1.1 / Intel 5.1.2 · .dmg</em>', new)
+                self.assertIn('data-version="linux">5.1.3 · .deb · 1 МБ</em>', new)
+            preserved = r'href="(?:https://(?:storage\.yandexcloud\.net|testflight\.apple\.com|apps\.apple\.com|play\.google\.com)/|#iphone-guide)[^"]*"'
             self.assertEqual(re.findall(preserved, new), re.findall(preserved, old))
+
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_public_disk_share_is_used_only_for_the_matching_russian_apk(self, log):
+        downloads = published_downloads(*fixture())
+        android = downloads["android"]
+        share = "https://disk.yandex.com/d/test-release"
+        metadata = {"type": "file", "name": "DPN.apk", "size": android["size"], "sha256": android["sha256"],
+                    "file": "https://downloader.disk.yandex.ru/disk/temporary"}
+        with patch("scripts.build_download_pages.urlopen", return_value=io.BytesIO(json.dumps(metadata).encode())):
+            self.assertEqual(verified_yandex_apk(share + "?utm_source=share", android), share)
+        ru = (ROOT / "ru/index.html").read_text()
+        page = render(ru, downloads, True, share)
+        self.assertIn(f'data-download="android-primary" href="{share}"', page)
+        self.assertIn('data-label="android">APK · Яндекс Диск</span>', page)
+        self.assertIn(f'data-download="android-official" href="{android["official"]}"', page)
+        self.assertIn(f'data-download="android" href="{android["github"]}"', page)
+        self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
+        self.assertNotIn(share, render(page, downloads, True))
+
+        for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"file": ""}):
+            response = io.BytesIO(json.dumps({**metadata, **change}).encode())
+            with self.subTest(change=change), patch("scripts.build_download_pages.urlopen", return_value=response):
+                self.assertIsNone(verified_yandex_apk(share, android))
+        with patch("scripts.build_download_pages.urlopen", side_effect=TimeoutError):
+            self.assertIsNone(verified_yandex_apk(share, android))
+        with patch("scripts.build_download_pages.urlopen") as request:
+            self.assertIsNone(verified_yandex_apk("https://yandex.com/", android))
+            request.assert_not_called()
+        self.assertIn("Using the official download", log.getvalue())
 
     def test_missing_or_duplicate_markers_fail(self):
         downloads = published_downloads(*fixture())

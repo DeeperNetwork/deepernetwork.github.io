@@ -1,441 +1,355 @@
 <!doctype html>
-<html lang="ru">
+<html data-download-language="ru" data-copied="Скопировано" lang="ru" dir="ltr">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0e0d">
-  <meta name="description" content="Скачать DPN для Windows, macOS, Linux, Android и iPhone. Умная маршрутизация, пробный доступ и пошаговая установка, включая App Store и TestFlight.">
-  <title>DPN — VPN-приложение · загрузка и установка</title>
-  <style>
-    :root{--bg:#0b0e0d;--panel:#121715;--ink:#f2f5f0;--muted:#9aa69e;--line:#344039;--accent:#c4f85e;--accent-ink:#17200a}
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bahnschrift","Arial Narrow","Segoe UI",system-ui,sans-serif}
-    a{color:inherit}
-    button{font:inherit}
-    .shell{width:min(1160px,calc(100% - 48px));margin:auto}
-    .site-head{height:82px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
-    .brand{text-decoration:none;display:flex;align-items:center;gap:12px;font-size:23px;font-weight:900;letter-spacing:-.08em}
-    .brand-icon{display:grid;place-items:center;width:36px;height:36px;background:var(--accent);color:var(--accent-ink);font-size:20px;font-weight:900;line-height:1}
-    .brand-sub{display:block;margin-top:1px;color:var(--muted);font-size:9px;letter-spacing:.22em;font-weight:800}
-    .head-right{display:flex;align-items:center;gap:22px;color:var(--muted);font:600 11px/1.2 Consolas,monospace;letter-spacing:.1em}
-    .head-right span:last-child{color:var(--accent)}
-    .hero{position:relative;overflow:hidden;padding:84px 0 67px;border-bottom:1px solid var(--line)}
-    .hero:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.27;background:linear-gradient(90deg,transparent calc(100% - 1px),#314338 calc(100% - 1px)),linear-gradient(0deg,transparent calc(100% - 1px),#314338 calc(100% - 1px));background-size:94px 94px;mask-image:linear-gradient(90deg,transparent 3%,#000 65%)}
-    .hero-inner{position:relative;z-index:1;display:grid;grid-template-columns:1fr 245px;align-items:end;gap:40px}
-    .kicker,.section-kicker{display:flex;align-items:center;gap:12px;font:700 11px/1.3 Consolas,monospace;letter-spacing:.16em;color:var(--accent);text-transform:uppercase}
-    .kicker:before,.section-kicker:before{content:"";width:23px;height:2px;background:var(--accent)}
-    h1{font-size:clamp(58px,8.4vw,116px);line-height:.88;letter-spacing:-.07em;text-transform:uppercase;margin:23px 0 24px;max-width:850px;font-weight:900}
-    h1 em{font-style:normal;color:var(--accent)}
-    .hero-copy{max-width:555px;color:#b9c3bc;font-size:17px;line-height:1.48;margin:0}
-    .hero-benefits{display:grid;gap:7px;margin-top:18px;padding-left:1.15em;font-size:15px}
-    .hero-benefits li::marker{color:var(--accent)}
-    .hero-benefits strong{color:var(--ink)}
-    .hero-aside{border-left:2px solid var(--accent);padding:7px 0 8px 19px;color:var(--muted);font-size:13px;line-height:1.6}
-    .hero-aside strong{display:block;color:var(--ink);font:700 12px/1.2 Consolas,monospace;letter-spacing:.08em;margin-bottom:12px}
-    .detected{display:none;margin-top:28px;color:var(--ink);font:700 12px/1.4 Consolas,monospace;letter-spacing:.04em}
-    .detected:before{content:"●";color:var(--accent);margin-right:10px}
-    .detected b{color:var(--accent)}
-    .quick{display:none;align-items:center;justify-content:space-between;gap:18px;width:min(405px,100%);margin-top:19px;padding:16px 18px;background:var(--accent);color:var(--accent-ink);font-weight:900;text-transform:uppercase;letter-spacing:.02em;text-decoration:none;transition:transform .18s,background .18s}
-    .quick:hover{transform:translateY(-2px);background:#d5ff7f}
-    .quick span:last-child{font-size:22px;line-height:1}
-    .download-section{padding:58px 0 76px}
-    .section-title-row{display:flex;align-items:end;justify-content:space-between;gap:22px;margin-bottom:30px}
-    h2{font-size:clamp(31px,4vw,50px);text-transform:uppercase;letter-spacing:-.055em;line-height:1;margin:13px 0 0}
-    .section-meta{font:600 11px/1.45 Consolas,monospace;color:var(--muted);letter-spacing:.05em;text-align:right;max-width:240px}
-    .downloads{border-top:1px solid var(--line)}
-    .download-row{display:grid;grid-template-columns:56px minmax(210px,1fr) minmax(130px,250px) 44px;align-items:center;gap:19px;min-height:89px;border-bottom:1px solid var(--line);padding:11px 15px 11px 0;text-decoration:none;transition:background .18s,padding-left .18s}
-    .download-row:hover,.download-row.active{background:#1b251f;padding-left:15px}
-    .download-row.active{box-shadow:inset 3px 0 var(--accent)}
-    .row-index{font:700 12px/1 Consolas,monospace;color:var(--muted)}
-    .row-name{font-size:clamp(18px,2.4vw,26px);font-weight:850;line-height:1.1;letter-spacing:-.035em;text-transform:uppercase}
-    .row-name small{display:block;margin-top:6px;color:var(--muted);font:600 11px/1.2 Consolas,monospace;letter-spacing:0;text-transform:none}
-    .row-file{text-align:right;color:#a9b7ac;font:600 11px/1.5 Consolas,monospace;letter-spacing:.02em}
-    .row-file strong{display:block;color:var(--ink);font-size:12px}
-    .row-arrow{width:35px;height:35px;display:grid;place-items:center;border:1px solid #708275;color:var(--accent);font-size:18px;line-height:1;transition:background .18s,color .18s}
-    .download-row:hover .row-arrow{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-    .android-download{border-bottom:1px solid var(--line)}
-    .android-download .download-row{border-bottom:0}
-    .android-download-backup{padding:0 0 14px 75px}
-    .android-download-backup a{display:inline-block;padding:3px 0;color:var(--muted);font-size:12px;line-height:1.5;text-decoration:underline;text-underline-offset:3px}
-    .android-download-backup a:hover,.android-download-backup a:focus-visible{color:var(--accent)}
-    @media(max-width:760px){.android-download-backup{padding-left:35px}}
-    .download-hint{margin:17px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
-    .lower{display:grid;grid-template-columns:1fr 1fr;gap:1px;border:1px solid var(--line);background:var(--line);margin-bottom:56px}
-    .lower-panel{background:var(--panel);padding:34px 36px 38px;min-height:270px;min-width:0}
-    .lower-panel h2{font-size:29px;margin:12px 0 22px}
-    .step{display:flex;gap:15px;margin:13px 0;color:#bac6bd;font-size:13px;line-height:1.45}
-    .step b{color:var(--accent);font:700 11px/1.6 Consolas,monospace}
-    .code-line{display:flex;align-items:stretch;margin:23px 0 10px;border:1px solid #82936d;min-height:61px}
-    .code-line code{flex:1;display:flex;align-items:center;padding:0 17px;color:var(--ink);font:800 clamp(20px,3vw,28px)/1 Consolas,monospace;letter-spacing:.13em;user-select:all}
-    .copy-btn{border:0;border-left:1px solid #82936d;background:var(--accent);color:var(--accent-ink);padding:0 18px;font-weight:900;font-size:12px;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}
-    .copy-btn:hover{background:#d5ff7f}
-    .code-help,.copy-status{font-size:12px;color:var(--muted);line-height:1.5;margin:0}
-    .copy-status{min-height:18px;margin-top:9px;color:var(--accent)}
-    .contacts{display:flex;justify-content:space-between;align-items:center;gap:20px;border-top:1px solid var(--line);padding:25px 0 42px}
-    .contacts strong{font-size:17px;text-transform:uppercase;letter-spacing:-.02em}
-    .contacts p{color:var(--muted);font-size:12px;margin:6px 0 0}
-    .contact-list{display:flex;gap:9px}
-    .contact-link{border:1px solid var(--line);color:#b0bcb3;padding:12px 16px;min-width:120px;text-align:center;text-decoration:none;font:800 12px/1.2 Consolas,monospace;letter-spacing:.09em;transition:background .2s,color .2s,border-color .2s}
-    .contact-link:hover,.contact-link:focus-visible{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-    footer{border-top:1px solid var(--line);padding:22px 0 28px;color:#86958a;font:600 10px/1.5 Consolas,monospace;letter-spacing:.07em}
-    .foot-inner{display:flex;justify-content:space-between;gap:20px}
-    @media(max-width:760px){.shell{width:min(100% - 32px,1160px)}.site-head{height:66px}.head-right span:first-child{display:none}.hero{padding:55px 0 50px}.hero-inner{display:block}.hero-aside{display:none}h1{font-size:clamp(55px,13vw,82px)}.hero-copy{font-size:15px}.download-section{padding:43px 0 52px}.section-meta{display:none}.download-row{grid-template-columns:24px 1fr 40px;gap:11px;min-height:83px;padding-right:0}.row-file{grid-column:2;text-align:left;margin-top:-12px}.row-arrow{grid-column:3;grid-row:1 / span 2}.row-index{grid-row:1 / span 2}.lower{grid-template-columns:1fr}.lower-panel{min-height:0;padding:27px 24px}.contacts{align-items:flex-start;flex-direction:column}.contact-list{width:100%}.contact-link{flex:1}.foot-inner{flex-direction:column}}
-    @media(max-width:400px){.code-line{flex-direction:column}.code-line code{padding:20px 17px}.copy-btn{border-left:0;border-top:1px solid #82936d;min-height:48px}}
-    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DPN: скачать VPN-приложение с домашними IP | Deeper Network</title>
+<meta name="description" content="Скачайте DPN для Windows, Mac, Android, iPhone и Linux. VPN с домашними IP в 150+ странах и маршрутизацией по приложениям. 7 дней бесплатно по коду 7NNAREAK.">
+<link rel="canonical" href="https://dpn.deeper.network/ru/download">
+<link rel="alternate" hreflang="en" href="https://dpn.deeper.network/download">
+<link rel="alternate" hreflang="es" href="https://dpn.deeper.network/es/download">
+<link rel="alternate" hreflang="de" href="https://dpn.deeper.network/de/download">
+<link rel="alternate" hreflang="fr" href="https://dpn.deeper.network/fr/download">
+<link rel="alternate" hreflang="pt" href="https://dpn.deeper.network/pt/download">
+<link rel="alternate" hreflang="ru" href="https://dpn.deeper.network/ru/download">
+<link rel="alternate" hreflang="ar" href="https://dpn.deeper.network/ar/download">
+<link rel="alternate" hreflang="fa" href="https://dpn.deeper.network/fa/download">
+<link rel="alternate" hreflang="hi" href="https://dpn.deeper.network/hi/download">
+<link rel="alternate" hreflang="zh-Hans" href="https://dpn.deeper.network/zh/download">
+<link rel="alternate" hreflang="zh-Hant" href="https://dpn.deeper.network/zh-tw/download">
+<link rel="alternate" hreflang="ja" href="https://dpn.deeper.network/ja/download">
+<link rel="alternate" hreflang="ko" href="https://dpn.deeper.network/ko/download">
+<link rel="alternate" hreflang="x-default" href="https://dpn.deeper.network/download">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Deeper Network">
+<meta property="og:title" content="DPN: скачать VPN-приложение с домашними IP | Deeper Network">
+<meta property="og:description" content="Скачайте DPN для Windows, Mac, Android, iPhone и Linux. VPN с домашними IP в 150+ странах и маршрутизацией по приложениям. 7 дней бесплатно по коду 7NNAREAK.">
+<meta property="og:url" content="https://deepernetwork.github.io/ru/">
+<meta property="og:locale" content="ru_RU">
+<meta name="twitter:card" content="summary">
+<meta name="robots" content="index,follow">
+<meta property="og:image" content="https://dpn.deeper.network/download-app-store-00-cover.png">
+<meta name="theme-color" content="#315fe5">
+<link rel="icon" href="download-v8/images/img-01.webp">
 
-    :focus-visible{outline:2px solid var(--accent);outline-offset:5px}
-    [id]{scroll-margin-top:26px}
-    .hero-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:25px}
-    .action{display:inline-flex;align-items:center;justify-content:center;padding:15px 20px;border:1px solid var(--line);text-decoration:none;font-size:14px;font-weight:750;line-height:1.4}
-    .action.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
-    .action:hover{border-color:var(--accent)}
-    .hero-aside a{color:var(--accent)}
-    .value-section{padding:42px 0 0}
-    .value-section h2{font-size:32px;margin-bottom:23px}
-    .value-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-    .value-card{border:1px solid var(--line);padding:25px;background:var(--panel)}
-    .value-card .num{color:var(--accent);font:700 12px Consolas,monospace}
-    .value-card h3{font-size:21px;line-height:1.2;letter-spacing:-.025em;margin:16px 0 12px}
-    .value-card p,.section-copy{color:#b9c3bc;font-size:14px;line-height:1.65;margin:0}
-    .value-note,.swipe-hint{font-size:12px;line-height:1.6;color:var(--muted);margin:15px 0 0}
-    .swipe-hint{display:none}
-    .trust-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);margin:25px 0 0;padding:22px 0}
-    .trust-stat{padding:0 23px;border-right:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--muted)}
-    .trust-stat:last-child{border:0}.trust-stat strong{display:block;font-size:25px;line-height:1.3;color:var(--ink);margin-bottom:5px}
-    .brand-story{margin-top:15px;color:var(--muted);font-size:13px;line-height:1.65}.brand-story a{color:var(--ink);text-underline-offset:3px}
-    .guide-section{padding:0 0 55px}.guide-section h2{font-size:36px;margin-bottom:18px}.guide-section .section-copy{max-width:780px;margin-bottom:22px}
-    .guide-section details{border:1px solid var(--line);background:var(--panel);margin:12px 0}
-    .guide-section summary{cursor:pointer;padding:21px 23px;font-size:17px;font-weight:750;line-height:1.45}
-    .guide-body{padding:0 23px 25px;color:#b9c3bc;font-size:14px;line-height:1.7}
-    .guide-body p{margin:0 0 14px}.guide-body ol{padding-left:23px;margin:0 0 20px}.guide-body li{padding-left:6px;margin:10px 0}
-    .guide-body a:not(.action){text-underline-offset:3px}.guide-body h3{font-size:16px;color:var(--ink);margin:22px 0 12px}
-    .guide-note{border-left:2px solid var(--accent);padding:10px 15px;background:#1b251f;font-size:13px;line-height:1.6}
-    .guide-help{margin-top:20px;padding:22px;border:1px solid var(--line);font-size:14px;line-height:1.65;color:#b9c3bc}.guide-help strong{color:var(--ink)}
-    .feedback{border-top:1px solid var(--line);padding:32px 0;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:25px}.feedback h2{font-size:26px;margin:0 0 12px}.feedback p{max-width:730px;font-size:14px;line-height:1.65;color:#b9c3bc;margin:0}
-    @media(max-width:760px){.value-section{padding-top:30px}.value-grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding-bottom:15px}.value-card{flex:0 0 85%;scroll-snap-align:start;min-width:0}.swipe-hint{display:block}.trust-strip{padding:0;grid-template-columns:1fr}.trust-stat{border-right:0;border-bottom:1px solid var(--line);padding:16px 20px}.trust-stat strong{font-size:22px}.guide-section h2{font-size:29px}.guide-section summary{padding:18px;font-size:16px}.guide-body{padding:0 18px 22px}.feedback{align-items:flex-start;flex-direction:column}.action{max-width:100%;overflow-wrap:anywhere}.contact-list{flex-wrap:wrap}.contact-link{min-width:100px}.hero-aside{display:none}}
-
-    .screenshot-guide{margin:23px 0;padding-top:20px;border-top:1px solid var(--line)}
-    .screenshot-guide h4{font-size:17px;color:var(--ink);margin:0 0 14px}
-    .shot-layout{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:25px;align-items:start}
-    .shot-figure{margin:0;min-width:0}.shot-figure img{display:block;width:100%;height:auto;border-radius:12px;background:#f5f5f7}
-    .shot-figure figcaption{font-size:12px;line-height:1.6;color:var(--muted);margin:10px 0 0}
-    .shot-steps{list-style:none!important;padding:0!important;margin:0!important;counter-reset:shotstep}
-    .shot-steps li{counter-increment:shotstep;position:relative;padding:0 0 17px 39px!important;margin:0!important}
-    .shot-steps li:before{content:counter(shotstep);position:absolute;left:0;top:0;width:26px;height:26px;display:grid;place-items:center;background:var(--accent);color:var(--accent-ink);font-weight:850;font-size:12px}
-    .shot-steps strong{display:block;color:var(--ink);margin:0 0 5px}.shot-steps p{margin:0!important}
-    .tf-shot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
-    .tf-shot-grid .shot-figure img{max-width:260px;margin:0 auto}.tf-shot-grid h5{font-size:15px;color:var(--ink);margin:0 0 12px}
-    .shot-label{display:inline-block;border:1px solid var(--line);padding:4px 8px;color:var(--accent);font-size:11px;margin-bottom:14px}
-    @media(max-width:760px){.shot-layout,.tf-shot-grid{grid-template-columns:1fr}.shot-layout .shot-figure{max-width:340px;margin:auto}.tf-shot-grid .shot-figure{max-width:300px;margin:auto}.screenshot-guide{margin-top:20px}.shot-steps li{padding-bottom:20px!important}}
-
-    .activation-link{display:inline-block;color:var(--accent);font-size:14px;font-weight:700;line-height:1.55;text-underline-offset:4px;margin-top:4px}
-    .activation-path{font-size:12px;line-height:1.65;color:var(--muted);margin:10px 0 0}
-    .activation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin:23px 0 0}
-    .activation-card{border:1px solid var(--line);background:var(--panel);padding:24px;min-width:0;margin:0}
-    .activation-card h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin:0 0 12px}
-    .activation-card p{font-size:14px;line-height:1.65;color:#b9c3bc;margin:0 0 18px}
-    .activation-card figcaption{color:var(--muted);font-size:12px;line-height:1.6;margin-top:14px}
-    .annotated-screen{position:relative;max-width:410px;margin:0 auto;line-height:0}
-    .annotated-screen img{display:block;width:100%;height:auto;border-radius:8px}
-    .screen-highlight{position:absolute;border:3px solid #e84b2c;border-radius:9px;pointer-events:none;box-shadow:0 0 0 1px #fff9;line-height:1}
-    .screen-highlight span{position:absolute;left:8px;top:-15px;background:#e84b2c;color:#fff;width:27px;height:27px;border:2px solid #fff;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:900;font-family:system-ui,sans-serif}
-    .mark-settings{left:76%;top:86.3%;width:17%;height:7%}
-    .mark-user-center{left:5%;top:12.6%;width:90%;height:7.3%}
-    .mark-activate{left:5%;top:58.8%;width:90%;height:5.5%}
-    .activation-finish{margin-top:20px;padding:20px 23px;border-left:2px solid var(--accent);background:var(--panel);font-size:14px;line-height:1.7;color:#b9c3bc}
-    .activation-finish strong{color:var(--ink)}.activation-finish a{color:var(--accent);text-underline-offset:3px}
-    @media(max-width:760px){.activation-grid{grid-template-columns:1fr;gap:16px}.activation-card{padding:18px}.activation-card h3{font-size:19px}.screen-highlight{border-width:2px}.screen-highlight span{width:24px;height:24px;top:-13px;font-size:12px}.activation-link{font-size:13px}}
-
-    .guide-section .store-route{margin:19px 0;background:transparent}.store-route>summary{font-size:15px;color:var(--accent)}
-    .region-step-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:21px}
-    .region-step{border:1px solid var(--line);background:var(--bg);padding:20px;min-width:0}
-    .region-step-title{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px}.region-step-title>span{display:grid;place-items:center;flex:0 0 28px;height:28px;background:var(--accent);color:var(--accent-ink);font-size:13px;font-weight:850}
-    .region-step h4{font-size:17px;color:var(--ink);line-height:1.45;margin:1px 0 0}.region-step p{font-size:13px;line-height:1.65;margin:0 0 18px}
-    .region-image-link{display:block;width:100%;max-width:270px;margin:0 auto}.region-image-link img{display:block;max-width:100%;height:auto;max-height:490px;margin:auto;border-radius:8px}
-    .store-download-step{padding:24px 22px;border-left:2px solid var(--accent);margin-top:24px;background:#1b251f}.store-download-step h3{margin:0 0 22px}.store-download-step .shot-steps{margin-bottom:15px!important}.region-source{margin-top:23px!important}
-    @media(max-width:760px){.region-step-grid{grid-template-columns:1fr}.region-step{padding:18px}.store-download-step{padding:20px 17px}.store-route>.guide-body{padding-left:13px;padding-right:13px}.store-route>summary{padding:15px 13px;font-size:14px}}
-
-    .appstore-final-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:22px 0}
-    .appstore-final-card{margin:0;min-width:0;background:var(--panel);border:1px solid var(--line);padding:19px}
-    .appstore-final-card h4{font-size:17px;line-height:1.45;color:var(--ink);margin:0 0 12px}.appstore-final-card p{font-size:13px;line-height:1.65;margin:0 0 18px}
-    .appstore-final-card figcaption{font-size:12px;line-height:1.6;color:var(--muted);margin-top:13px}
-    .store-shot-crop{position:relative;width:100%;overflow:hidden;background:#fff;border-radius:8px}.store-shot-crop img{display:block;width:100%;height:auto}
-    .store-search-crop{aspect-ratio:2 / 1}.store-detail-crop{aspect-ratio:1.15 / 1}
-    .store-search-mark{left:4.5%;top:53.8%;width:91%;height:17.1%}.store-open-mark{left:35.4%;top:54.5%;width:21%;height:10.5%}
-    .appstore-after-install{margin:19px 0!important;font-size:14px;line-height:1.65}.appstore-after-install strong{color:var(--ink)}
-    @media(max-width:760px){.appstore-final-grid{grid-template-columns:1fr;gap:16px}.appstore-final-card{padding:15px}.appstore-final-card h4{font-size:16px}}
-
-    .guide-toolbar{display:flex;justify-content:flex-end;margin:0 0 20px;position:relative}
-    .guide-toolbar:last-child{margin:22px 0 0}
-    .guide-close{border:1px solid var(--line);background:var(--bg);color:var(--accent);padding:11px 15px;font-size:13px;line-height:1.4;font-weight:700;cursor:pointer;text-align:center}
-    .guide-close:hover{border-color:var(--accent);background:#1b251f}
-    #activation-guide h2{font-size:29px;margin-bottom:18px}
-    #activation-panel>summary{color:var(--accent);font-size:15px}
-    @media(max-width:760px){.guide-close{width:100%;font-size:12px}.guide-toolbar{justify-content:stretch}.guide-toolbar:last-child{margin-top:18px}#activation-guide h2{font-size:26px}}
-
-    .store-zoom-trigger{display:block;border:0;padding:0;cursor:zoom-in;text-align:left}
-    .image-zoom{width:min(920px,94vw);max-width:94vw;max-height:92vh;max-height:92dvh;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);overscroll-behavior:contain}
-    .image-zoom::backdrop{background:rgba(0,0,0,.86)}
-    .image-zoom img{display:block;width:100%;height:auto;cursor:zoom-out}
-    .zoom-header{display:flex;justify-content:flex-end;position:sticky;top:0;z-index:2;padding:8px;background:rgba(11,14,13,.92)}
-    .zoom-close{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:23px;cursor:pointer;border-radius:50%}
-    .zoom-close:hover{color:var(--accent);border-color:var(--accent)}
-
-    .tf-real-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-    .tf-real-step{min-width:0;padding:20px;border:1px solid var(--line);background:var(--bg)}
-    .tf-real-step h5{font-size:17px;line-height:1.45;color:var(--ink);margin:0 0 12px}.tf-real-step p{font-size:13px;line-height:1.65;margin:0 0 18px}
-    .tf-real-crop{display:block;position:relative;width:100%;padding:0;border:0;overflow:hidden;border-radius:8px;background:#fff;cursor:zoom-in;text-align:left}
-    .tf-real-crop img{display:block;width:100%;height:auto}
-    .tf-invite-top{aspect-ratio:1.18 / 1}.tf-store-top{aspect-ratio:1.45 / 1}.tf-accept-top{aspect-ratio:.74 / 1}
-    .tf-invite-bottom{aspect-ratio:1.66 / 1}.tf-invite-bottom img{margin-top:-143%}
-    .tf-mark-invite-top{left:13%;top:76%;width:48%;height:12%}
-    .tf-mark-store-get{left:35%;top:79%;width:26%;height:13%}
-    .tf-mark-invite-bottom{left:13%;top:50%;width:48%;height:14%}
-    .tf-mark-accept{left:11%;top:62%;width:78%;height:10%}
-    @media(max-width:760px){.tf-real-grid{grid-template-columns:1fr;gap:16px}.tf-real-step{padding:16px}.tf-real-step h5{font-size:16px}}
-    /* Brand update: original vector artwork, restrained gold on charcoal. */
-    :root{--accent:#d6b354;--accent-ink:#19170f}
-    .brand-icon{width:46px;height:46px;background:transparent}.brand-icon img{width:100%;height:100%;object-fit:contain}
-    .hero{isolation:isolate}.hero-brand-mark{position:absolute;width:660px;height:610px;object-fit:contain;right:-100px;top:-75px;opacity:.095;pointer-events:none;transform:none;z-index:0}
-    .hero:before{opacity:.15}.hero-inner{z-index:1}.hero-aside{background:linear-gradient(90deg,#0b0e0d99,transparent)}
-    #activation-guide{padding-top:24px}.activation-always-visible>.section-copy{max-width:800px;line-height:1.8}
-    .activation-single-layout{display:grid;grid-template-columns:minmax(0,370px) 1fr;gap:70px;align-items:start;margin-top:28px;padding:34px;border:1px solid var(--line);background:var(--panel)}
-    .activation-single-figure{margin:0}.activation-single-figure img{display:block;width:100%;height:auto;border-radius:16px}.activation-single-figure figcaption{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
-    .activation-single-copy{padding:24px 0}.activation-single-copy h3{font-size:clamp(24px,3vw,40px);line-height:1.2;letter-spacing:-.025em;margin:18px 0 28px}.activation-single-copy ol{padding-left:22px;color:#bdc5bf;line-height:1.8}.activation-single-copy li{padding:0 0 20px 8px}.activation-single-copy strong{color:var(--accent)}.activation-single-copy p{color:var(--muted);font-size:14px;line-height:1.7}
-    @media(max-width:760px){.hero-brand-mark{width:430px;height:440px;right:-210px;top:-30px;opacity:.07}.activation-single-layout{grid-template-columns:1fr;gap:22px;padding:18px}.activation-single-copy{padding:0}.activation-single-copy h3{font-size:25px}.activation-single-copy li{padding-bottom:10px}.activation-single-figure{max-width:370px;margin:auto}.brand-icon{width:38px;height:38px}}
-
-    .video-guide{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:72px;align-items:center;padding:48px 0;border-bottom:1px solid var(--line)}
-    .video-guide h2{font-size:clamp(30px,3.6vw,49px);line-height:1.08;letter-spacing:-.035em;margin:17px 0 22px}.video-guide-copy>p{max-width:610px;color:#b9c3bc;line-height:1.7;font-size:16px}.video-guide-steps{display:flex;gap:10px 25px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:21px;margin:24px 0;color:var(--accent);font-size:12px}.video-guide-code a{color:var(--accent);font-weight:800;text-underline-offset:4px}.video-guide-copy>.video-guide-note{font-size:12px;color:var(--muted);margin-top:18px}.video-guide-note a{text-underline-offset:3px}.video-guide-player{width:260px;justify-self:center}.video-guide video{display:block;width:100%;height:auto;aspect-ratio:9/16;background:#0c1324;border:1px solid #424638;border-radius:14px}.video-guide-player>p{font-size:11px;color:var(--muted);text-align:center;margin:12px 0 0}
-    @media(max-width:760px){.video-guide{grid-template-columns:1fr;gap:24px;padding:35px 0}.video-guide h2{font-size:32px}.video-guide-copy>p{font-size:14px}.video-guide-steps{margin:19px 0;font-size:11px;gap:14px}.video-guide-player{width:min(100%,300px)}}
-    @media(max-width:760px){.video-guide-copy{display:contents}.video-guide-copy>.section-kicker{order:1}.video-guide-copy>h2{order:2;margin:0}.video-guide-player{order:3}.video-guide-copy>p{order:4;margin:0}.video-guide-steps{order:5;margin:0}.video-guide-copy>.video-guide-code{order:6}.video-guide-copy>.action{order:7;justify-self:start}.video-guide-copy>.video-guide-note{order:8;margin:0}}
-    .quick:hover,.copy-btn:hover{background:#e7c76e}
-    .activation-single-figure .store-zoom-trigger{width:100%;background:transparent}
-    .video-guide-player>.video-fallback{font-size:12px;line-height:1.6}.video-fallback a{color:var(--accent);text-underline-offset:3px}
-
-    .route-section{margin:0 auto;padding:30px 0 36px;border-top:1px solid var(--line)}
-    .route-figure{max-width:760px;margin:0 auto}
-    .route-figure img{display:block;width:100%;height:auto;border:1px solid var(--line)}
-    .route-claim{margin:12px 0 0;font-size:15px;line-height:1.5}
-    .route-claim strong{color:var(--accent)}
-  </style>
+<link rel="stylesheet" href="download-v8/styles.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"DPN: Beyond VPN","alternateName":["DPN","DPN App"],"applicationCategory":"SecurityApplication","operatingSystem":"Windows, macOS, Android, iOS, Linux","inLanguage":"ru","url":"https://dpn.deeper.network/ru/download","description":"Скачайте DPN для Windows, Mac, Android, iPhone и Linux. VPN с домашними IP в 150+ странах и маршрутизацией по приложениям. 7 дней бесплатно по коду 7NNAREAK.","downloadUrl":"https://dpn.deeper.network/ru/download","installUrl":"https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811","sameAs":["https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811","https://play.google.com/store/apps/details?id=network.deeper.dpn.app"],"disambiguatingDescription":"DPN расшифровывается как Decentralized Private Network. Это децентрализованное VPN-приложение от Deeper Network, которое подключается через домашние (резидентные) IP. Полное название в магазинах приложений — «DPN: Beyond VPN».","featureList":["Домашний IP","Маршрутизация по приложениям","Фильтр рекламы и трекеров","Защита от угроз","До 5 устройств, трафик без ограничений"],"offers":[{"@type":"Offer","price":"0","priceCurrency":"RUB","name":"Пробный период","description":"7 дней бесплатно по коду 7NNAREAK."},{"@type":"Offer","price":"329","priceCurrency":"RUB","name":"Месяц"},{"@type":"Offer","price":"3190","priceCurrency":"RUB","name":"Год"}],"publisher":{"@type":"Organization","name":"Deeper Network","url":"https://www.deeper.network/"},"image":"https://dpn.deeper.network/download-app-store-00-cover.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","inLanguage":"ru","mainEntity":[{"@type":"Question","name":"Что такое DPN?","acceptedAnswer":{"@type":"Answer","text":"DPN расшифровывается как Decentralized Private Network. Это VPN-приложение от Deeper Network для Windows, Mac, Android, iPhone и Linux. Оно подключается через домашние (резидентные) IP — адреса настоящих домашних интернет-подключений — с узлами в 150+ странах, даёт каждому приложению свой маршрут и фильтрует рекламу, трекеры и известные вредоносные сайты на уровне сети."}},{"@type":"Question","name":"Чем DPN отличается от VPN?","acceptedAnswer":{"@type":"Answer","text":"DPN делает то, чего ждут от VPN: меняет видимый IP-адрес и шифрует трафик. Отличие — в сети: домашние IP в децентрализованной сети, а не серверы дата-центров. Кроме того, DPN даёт каждому приложению свой маршрут, поэтому местные приложения могут работать напрямую."}},{"@type":"Question","name":"Чем помогает домашний IP?","acceptedAnswer":{"@type":"Answer","text":"Сайты видят не только страну, но и тип адреса, и адреса дата-центров часто распознаются. Домашний (резидентный) IP выглядит как обычное домашнее подключение, а это обычно значит меньше капч и дополнительных проверок. Полностью убрать такие проверки не может ни один IP."}},{"@type":"Question","name":"Есть ли бесплатный пробный период?","acceptedAnswer":{"@type":"Answer","text":"Да. Введите код активации 7NNAREAK в приложении DPN и получите 7 дней бесплатно. Карта не нужна. Возврат — отдельный вопрос: за разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней после оплаты."}},{"@type":"Question","name":"Что будет после пробного периода?","acceptedAnswer":{"@type":"Answer","text":"Пробный код не требует карты, поэтому пробный период просто заканчивается. Если захотите продолжить, выберите подписку на месяц или на год в приложении или в нашем магазине. За разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней."}},{"@type":"Question","name":"Сколько стоит приложение DPN?","acceptedAnswer":{"@type":"Answer","text":"Приложение DPN стоит 329 ₽ в месяц или 3 190 ₽ в год — после 7 бесплатных дней по коду 7NNAREAK."}},{"@type":"Question","name":"На скольких устройствах можно использовать DPN?","acceptedAnswer":{"@type":"Answer","text":"Один аккаунт DPN работает на нескольких устройствах, до 5 одновременно: Android, Windows, macOS, Linux, iPhone и iPad."}},{"@type":"Question","name":"Работают ли банковские и местные приложения при включённом DPN?","acceptedAnswer":{"@type":"Answer","text":"Да. В режиме Smart Route местные приложения идут напрямую на обычной скорости, а выбранные вами — через DPN. Не нужно выключать DPN, чтобы открыть банк или приложение доставки."}},{"@type":"Question","name":"Какие есть три режима маршрутизации?","acceptedAnswer":{"@type":"Answer","text":"Smart Route даёт каждому поддерживаемому приложению свой маршрут, а остальной трафик идёт напрямую. Full Route отправляет весь трафик через одну страну. Direct Route работает без туннеля, но фильтр остаётся включённым."}},{"@type":"Question","name":"Нужно ли устройство Deeper Connect, чтобы пользоваться DPN?","acceptedAnswer":{"@type":"Answer","text":"Нет. Приложение DPN работает само по себе. Устройство Deeper Connect защищает все устройства в домашней сети, и приложение работает вместе с ним."}},{"@type":"Question","name":"Чем приложение DPN отличается от устройства Deeper Connect?","acceptedAnswer":{"@type":"Answer","text":"Приложение DPN защищает телефон или компьютер, на котором оно установлено, и оплачивается по подписке — на месяц или на год. Устройство Deeper Connect защищает все устройства в домашней сети; это разовая покупка без ежемесячной подписки. Приложение DPN работает вместе с Deeper Connect."}},{"@type":"Question","name":"Куда ввести код активации DPN?","acceptedAnswer":{"@type":"Answer","text":"Откройте приложение DPN: Настройки → Центр пользователя → Применить код активации. Введите 7NNAREAK и получите 7 дней бесплатно. Путь одинаков на Windows, Mac, Android, iPhone и Linux."}},{"@type":"Question","name":"Как скачать приложение DPN?","acceptedAnswer":{"@type":"Answer","text":"Скачайте DPN с этой страницы: Windows (установщик .exe), Mac (Apple Silicon или Intel), Linux (.deb) и Android (Google Play или файл APK). Для iPhone и iPad установите DPN из App Store или воспользуйтесь версией в TestFlight, если приложения нет в вашем регионе App Store."}},{"@type":"Question","name":"Безопасно ли скачивать DPN с этой страницы?","acceptedAnswer":{"@type":"Answer","text":"Да. Файлы на этой странице — официальные сборки, опубликованные Deeper Network. Кроме того, в каждом релизе в репозитории DeeperNetwork/dpn-app на GitHub указана контрольная сумма SHA-256 для каждого файла. Версия для iPhone и iPad находится в App Store."}},{"@type":"Question","name":"Какие данные собирает DPN?","acceptedAnswer":{"@type":"Answer","text":"Наша политика конфиденциальности следует принципу минимизации данных. Журналы работы приложения отправляются, только когда вы обращаетесь за помощью и сами решаете их отправить. В разделе о конфиденциальности в App Store указано, что данные DPN не связаны с вами. Ссылка на полный текст политики — внизу этой страницы."}},{"@type":"Question","name":"Почему VPN остаётся подключённым после смахивания DPN на iOS?","acceptedAnswer":{"@type":"Answer","text":"В iOS VPN-туннель DPN работает через Network Extension отдельно от интерфейса приложения DPN. Apple описывает поставщиков пакетных туннелей как расширения приложений и отмечает, что приложение, содержащее расширение, может быть не запущено, пока работает само расширение. Поэтому смахивание DPN после того, как приложение уже перешло в фоновый режим, может закрыть интерфейс, не разрывая активный VPN-туннель. Для отключения откройте DPN, чтобы приложение было активно на переднем плане. Затем откройте переключатель приложений и смахните DPN вверх, чтобы закрыть его, либо нажмите «Отключить» в DPN."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Deeper Network","item":"https://www.deeper.network/"},{"@type":"ListItem","position":2,"name":"Скачать DPN","item":"https://dpn.deeper.network/ru/download"}]}</script>
 <script defer src="https://stats.sustainableprojectsportfolio.space:8443/tracker.js"></script>
 </head>
 <body>
-  <header class="site-head shell">
-    <a class="brand" href="#top" aria-label="DPN — наверх"><span class="brand-icon"><img src="../assets/deeper-brand.svg" alt="" width="44" height="44"></span><span>DPN<span class="brand-sub">DEEPER NETWORK</span></span></a>
-    <div class="head-right"><span>ПРИЛОЖЕНИЕ / ЗАГРУЗКА</span><span>RU / 2026</span></div>
-  </header>
-  <main id="top">
-    <section class="hero"><img class="hero-brand-mark" src="../assets/deeper-brand.svg" alt="" aria-hidden="true">
-      <div class="shell hero-inner">
-        <div>
-          <div class="kicker">VPN на базе децентрализованной сети</div>
-          <h1>СКАЧАЙ<br><em>DPN.</em></h1>
-          <div class="hero-actions"><a class="action primary" href="#downloads">Скачать DPN ↓</a><a class="action" href="#video-guide">Видеоинструкция · 40 сек ▶</a><a class="action" href="#iphone-guide">Установка на iPhone ↗</a></div>
-          <ul class="hero-copy hero-benefits" aria-label="Преимущества DPN">
-            <li><strong>Невозможно заблокировать</strong><br>Нет центрального сервера.</li>
-            <li><strong>Умный маршрут</strong><br>Местные сервисы — напрямую, зарубежные — через узел.</li>
-          </ul>
-          <div class="detected" id="detected" aria-live="polite"></div>
-          <a class="quick" id="quickDownload" href="#downloads" aria-label="Скачать приложение для текущего устройства"><span id="quickText">Скачать для устройства</span><span aria-hidden="true">↗</span></a>
-        </div>
-        <div class="hero-aside"><strong>7 ДНЕЙ БЕСПЛАТНО</strong>Выбери устройство.<br>Установи и зарегистрируйся.<br>Активируй пробный код.<br><a href="#setup">Как начать →</a></div>
+<a class="skip" href="#downloads">Скачать</a>
+<header class="top"><div class="wrap">
+  <a class="brand" href="../"><img src="download-v8/images/img-01.webp" alt="" width="34" height="34">Deeper Network</a>
+  <nav class="nav" aria-label="Меню"><a href="#why">Почему DPN</a><a href="#features">Возможности</a><a href="#compare">DPN и VPN</a><a href="#reviews">Обзоры</a><a href="#pricing">Цены</a><a href="#faq">Вопросы</a><a class="out" href="https://shop.deeper.network/" target="_blank" rel="noopener" data-shop="menu">Устройства ↗</a></nav>
+  <a class="ghost res" href="#reseller">Реселлерам</a>
+  <details class="lg"><summary class="ghost lang" aria-label="Выберите язык: Русский"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.7 3 2.7 15 0 18M12 3c-2.7 3-2.7 15 0 18"/></g></svg><span>Русский</span></summary><div class="lgm"><p>Выберите язык</p><a href="../?lang=en" hreflang="en" lang="en" data-lang="en" data-preference="en-US">English</a><a href="https://dpn.deeper.network/es/download?lang=es" hreflang="es" lang="es" data-lang="es" data-preference="es-ES">Español</a><a href="https://dpn.deeper.network/de/download?lang=de" hreflang="de" lang="de" data-lang="de" data-preference="de-DE">Deutsch</a><a href="https://dpn.deeper.network/fr/download?lang=fr" hreflang="fr" lang="fr" data-lang="fr" data-preference="fr-FR">Français</a><a href="https://dpn.deeper.network/pt/download?lang=pt" hreflang="pt" lang="pt" data-lang="pt" data-preference="pt-PT">Português</a><a href="./?lang=ru" hreflang="ru" lang="ru" data-lang="ru" data-preference="ru-RU" aria-current="true">Русский</a><a href="https://dpn.deeper.network/ar/download?lang=ar" hreflang="ar" lang="ar" data-lang="ar" data-preference="ar-SA">العربية</a><a href="https://dpn.deeper.network/fa/download?lang=fa" hreflang="fa" lang="fa" data-lang="fa" data-preference="fa-IR">فارسی</a><a href="https://dpn.deeper.network/hi/download?lang=hi" hreflang="hi" lang="hi" data-lang="hi" data-preference="hi-IN">हिन्दी</a><a href="https://dpn.deeper.network/zh/download?lang=zh" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" data-preference="zh-CN">简体中文</a><a href="https://dpn.deeper.network/zh-tw/download?lang=zh-tw" hreflang="zh-Hant" lang="zh-Hant" data-lang="zh-tw" data-preference="zh-TW">繁體中文</a><a href="https://dpn.deeper.network/ja/download?lang=ja" hreflang="ja" lang="ja" data-lang="ja" data-preference="ja-JP">日本語</a><a href="https://dpn.deeper.network/ko/download?lang=ko" hreflang="ko" lang="ko" data-lang="ko" data-preference="ko-KR">한국어</a></div></details>
+  <a class="btn" href="#downloads" data-place="menu">Скачать</a>
+</div></header>
+<nav class="strip" aria-label="Меню"><div class="wrap"><a href="#downloads">Скачать</a><a href="#why">Почему DPN</a><a href="#features">Возможности</a><a href="#compare">DPN и VPN</a><a href="#reviews">Обзоры</a><a href="#pricing">Цены</a><a href="#faq">Вопросы</a><a class="out" href="https://shop.deeper.network/" target="_blank" rel="noopener" data-shop="strip">Устройства ↗</a><a href="#reseller">Реселлерам</a></div></nav>
+
+<main>
+<section class="hero"><div class="wrap h">
+  <div>
+    <p class="kicker">DPN: Beyond VPN · от Deeper Network</p>
+    <h1>DPN: VPN-приложение с <span class="hl">домашними IP</span></h1>
+    <p class="text">DPN (Decentralized Private Network) — децентрализованное VPN-приложение от Deeper Network.</p>
+    <ul class="pts"><li class="no">Обычный VPN даёт адрес дата-центра, который сайты часто распознают.</li><li><b>DPN подключает вас через домашние (резидентные) IP — адреса настоящих домашних интернет-подключений — с узлами в 150+ странах.</b></li><li>Меньше капч и дополнительных проверок.</li></ul>
+    <div class="cta">
+      <a class="btn two" href="#downloads" data-place="hero">Скачать DPN<small dir="ltr">Windows · Mac · Android · iPhone · Linux</small></a>
+      <div class="code"><div><span>Код: 7 дней бесплатно</span><b dir="ltr">7NNAREAK</b></div><button class="copy" type="button" aria-live="polite" data-copy="7NNAREAK">Скопировать код</button></div>
+    </div>
+    <ul class="ticks"><li>7 дней бесплатно, карта не нужна</li><li>Официальное приложение Deeper Network</li><li>До 5 устройств, трафик без ограничений</li></ul>
+  </div>
+  <div class="fan">
+    <img class="l" src="download-v8/images/img-33.webp" alt="Приложение DPN: маршрутизация по приложениям" width="420" height="910" decoding="async">
+    <img class="r" src="download-v8/images/img-34.webp" alt="Приложение DPN: фильтрация" width="420" height="910" decoding="async">
+    <img class="c" src="download-v8/images/img-35.webp" alt="Приложение DPN: экран подключения" width="420" height="910" fetchpriority="high" decoding="sync">
+    <p class="fl a"><i></i>Домашний IP: выглядит как домашний интернет</p>
+    <p class="fl b"><i></i>Свой маршрут для каждого приложения</p>
+    <p class="fl c"><i></i>Меньше рекламы и трекеров</p>
+  </div>
+</div>
+<div class="wrap"><div class="stats">
+  <div><b>200 000+</b><span>узлов в сети Deeper</span></div><div><b>150+</b><span>стран</span></div>
+  <div><b>До 5</b><span>устройств на один аккаунт</span></div><div><b>Без лимита</b><span>трафика</span></div>
+</div>
+<ul class="chips use"><li>ИИ-сервисы</li><li>Стриминг</li><li>Поездки и публичный Wi-Fi</li><li>Местные приложения — напрямую</li><li>Меньше рекламы в приложениях</li></ul></div></section>
+
+<section id="downloads"><div class="wrap">
+  <div class="head"><p class="kicker">Скачать</p><h2>Скачать DPN для <span class="hl">Windows, Mac, Android, iPhone и Linux</span></h2>
+  <p class="lead">Выберите версию DPN для своего устройства.</p></div>
+  <div class="dls">
+    <div class="dl" data-os="win">
+      <span class="tag">Ваше устройство</span><small>Скачать для</small><strong>Windows</strong>
+      <em dir="ltr" data-version="windows">3.0.10 · .exe · 57 МБ</em>
+      <div class="acts">
+        <a data-platform="windows" data-download="windows-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261120-windows-x86-64.exe">Скачать&nbsp;.exe</a>
       </div>
-    </section>
-
-
-    <section class="video-guide shell" id="video-guide" aria-labelledby="video-title">
-      <div class="video-guide-copy"><div class="section-kicker">Быстрый старт / 40 секунд</div><h2 id="video-title">ОТ СКАЧИВАНИЯ<br>ДО ПОДКЛЮЧЕНИЯ.</h2><p>Короткая видеоинструкция: скачайте DPN, создайте аккаунт и активируйте 7 дней бесплатного доступа.</p><div class="video-guide-steps"><span>01 / Установка</span><span>02 / Регистрация</span><span>03 / Код и подключение</span></div><p class="video-guide-code">Ваш пробный код <a href="#trialCode">7NNAREAK ↗</a></p><a class="action" href="#downloads">Выбрать устройство и скачать ↓</a><p class="video-guide-note">Видео показывает Android. Для iPhone смотрите <a href="#iphone-guide">отдельную инструкцию</a>.</p></div>
-      <div class="video-guide-player"><video id="quickStartVideo" controls playsinline preload="none" poster="../assets/video/dpn-quick-start-poster.jpg" width="1080" height="1920" aria-label="Видеоинструкция DPN: установка, регистрация и активация пробного кода"><source src="../assets/video/dpn-quick-start-ru.mp4" type="video/mp4">Ваш браузер не поддерживает видео. <a href="../assets/video/dpn-quick-start-ru.mp4">Открыть видеоинструкцию</a>.</video><p>▶ Нажмите для просмотра · со звуком</p><p class="video-fallback">Не воспроизводится? <a href="../assets/video/dpn-quick-start-ru.mp4" target="_blank" rel="noopener noreferrer">Открыть видео отдельно ↗</a></p></div>
-    </section>
-
-    <section class="route-section shell" id="why-dpn" aria-label="Почему DPN?">
-      <figure class="route-figure">
-        <img src="guide-images/dpn-routing-comparison-server-blocked-ru.png" alt="Красные кресты отмечают заблокированный центральный сервер VPN и один из серверов V2Ray. Красные пунктирные линии показывают недоступные выходы. Зелёные линии DPN показывают прямые туннели к узлам участников." width="1122" height="1402" loading="lazy" decoding="async">
-        <figcaption><p class="route-claim"><strong>Центрального сервера нет, поэтому DPN совершенно невозможно заблокировать.</strong></p></figcaption>
-      </figure>
-    </section>
-
-    <section class="value-section shell" aria-labelledby="value-title">
-      <div class="section-kicker">Зачем DPN</div><h2 id="value-title">БОЛЬШЕ КОНТРОЛЯ. МЕНЬШЕ ПЕРЕКЛЮЧЕНИЙ.</h2>
-      <div class="value-grid" tabindex="0" role="region" aria-label="Возможности DPN; на телефоне можно листать карточки">
-        <article class="value-card"><span class="num">01 / УМНАЯ МАРШРУТИЗАЦИЯ</span><h3>Разным приложениям — разные страны</h3><p>Назначайте поддерживаемым приложениям отдельные маршруты. Местные сервисы могут оставаться на прямом подключении.</p></article>
-        <article class="value-card"><span class="num">02 / ПОДКЛЮЧЕНИЕ</span><h3>Домашние IP по всему миру</h3><p>Качественные IP-узлы помогают защитить ваши аккаунты и сократить число проверок.</p></article>
-        <article class="value-card"><span class="num">03 / КАЖДЫЙ ДЕНЬ</span><h3>Меньше рекламы и трекеров</h3><p>Экономьте на подписках без рекламы: включайте фильтрацию в поддерживаемых приложениях и на сайтах.</p></article>
+    </div>
+    <div class="dl" data-os="mac">
+      <span class="tag">Ваше устройство</span><small>Скачать для</small><strong>Mac</strong>
+      <em dir="ltr" data-version="mac">3.0.10 · .dmg</em>
+      <div class="acts">
+        <a data-platform="mac-arm" data-download="mac_arm-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261120%2Bf40d51b-macos-arm-64.dmg">Apple Silicon</a>
+        <a data-platform="mac-intel" data-download="mac_intel-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261120%2Bf40d51b-macos-x86-64.dmg">Intel</a>
       </div>
-      <p class="swipe-hint">Листайте карточки в сторону →</p>
-      <p class="value-note">Доступность маршрутов зависит от сети и выбранного узла. Возможности фильтрации зависят от платформы и настройки; HTTPS-фильтрация на Android работает только в браузерах. Результаты проверок зависят и от самого сервиса; фильтрация не заменяет все возможности платных подписок.</p>
-      <div class="trust-strip" aria-label="О сети Deeper Network"><div class="trust-stat"><strong>С 2018 года</strong>Децентрализованные сетевые технологии мирового уровня.</div><div class="trust-stat"><strong>200 000+</strong>узлов в сети Deeper Network</div><div class="trust-stat"><strong>170+ стран</strong>география глобальной сети</div></div>
-      <p class="brand-story">Начинали с роутеров Deeper Connect. Теперь наши технологии доступны и в DPN App. <a href="https://www.deeper.network/" target="_blank" rel="noopener noreferrer">О компании и устройствах ↗</a></p>
-    </section>
-
-    <section class="download-section shell" id="downloads" aria-label="Загрузки">
-<div class="section-title-row"><div><div class="section-kicker">01 / загрузка</div><h2>ВЫБЕРИ ПЛАТФОРМУ</h2></div><div class="section-meta">Для iPhone — две инструкции. Для остальных устройств — установочный файл.</div></div>
-      <div class="downloads">
-        <div class="android-download">
-          <a class="download-row" data-os="android" data-download="android-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261121%2Ba5c09cc-android.apk">
-            <span class="row-index">01</span>
-            <span class="row-name">Android<small>Официальная загрузка</small></span>
-            <span class="row-file"><strong data-version="android">APK · 3.0.10.261121+a5c09cc</strong>скачать файл</span>
-            <span class="row-arrow" aria-hidden="true">↓</span>
-          </a>
-          <div class="android-download-backup"><a data-download="android" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261121%2Ba5c09cc-android.apk">Резервная загрузка · GitHub</a><br><a href="https://storage.yandexcloud.net/dpn-android-download-ru/DPN-3.0.9.261115%2B2e6ad0b-android-x64.apk">Яндекс · предыдущая версия 3.0.9.261115+2e6ad0b</a></div>
-        </div>
-        <a class="download-row" data-os="ios" href="#iphone-guide"><span class="row-index">02</span><span class="row-name">iPhone / iPad<small>iOS / iPadOS</small></span><span class="row-file"><strong>КАК УСТАНОВИТЬ</strong>App Store / TestFlight</span><span class="row-arrow" aria-hidden="true">↗</span></a>
-<a class="download-row" data-os="windows" data-download="windows" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120-windows-x86-64.exe"><span class="row-index">03</span><span class="row-name">Windows<small>компьютер · x86-64</small></span><span class="row-file"><strong data-version="windows">EXE · 3.0.10.261120</strong>скачать файл</span><span class="row-arrow" aria-hidden="true">↓</span></a>
-<a class="download-row" data-os="mac_arm" data-download="mac_arm" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120%2Bf40d51b-macos-arm-64.dmg"><span class="row-index">04</span><span class="row-name">Mac · Apple Silicon<small>чип серии M</small></span><span class="row-file"><strong data-version="mac_arm">DMG · 3.0.10.261120+f40d51b</strong>скачать файл</span><span class="row-arrow" aria-hidden="true">↓</span></a>
-<a class="download-row" data-os="mac_intel" data-download="mac_intel" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120%2Bf40d51b-macos-x86-64.dmg"><span class="row-index">05</span><span class="row-name">Mac · Intel<small>процессор Intel</small></span><span class="row-file"><strong data-version="mac_intel">DMG · 3.0.10.261120+f40d51b</strong>скачать файл</span><span class="row-arrow" aria-hidden="true">↓</span></a>
-<a class="download-row" data-os="linux" data-download="linux" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120-linux-x86-64.deb"><span class="row-index">06</span><span class="row-name">Linux<small>Debian / Ubuntu · x86-64</small></span><span class="row-file"><strong data-version="linux">DEB · 3.0.10.261120</strong>скачать файл</span><span class="row-arrow" aria-hidden="true">↓</span></a>
+    </div>
+    <div class="dl" data-os="android">
+      <span class="tag">Ваше устройство</span><small>Скачать для</small><strong>Android</strong>
+      <em dir="ltr" data-version="android">3.0.10 · APK · 80 МБ</em>
+      <div class="acts">
+        <a data-platform="android-apk" data-download="android-primary" href="https://disk.yandex.com/d/nkIT88gJoZLv2A"><span data-label="android">APK · Яндекс Диск</span></a>
+        <a data-platform="android-play" href="https://play.google.com/store/apps/details?id=network.deeper.dpn.app" target="_blank" rel="noopener">Google Play</a>
       </div>
-      <p class="download-hint">Если система определилась неверно, просто выбери нужную строку. Для Mac проверь тип процессора перед загрузкой.</p>
-    </section>
-
-    <section class="lower shell" id="setup" aria-label="Установка, регистрация и код">
-      <div class="lower-panel"><div class="section-kicker">02 / запуск</div><h2>НАЧНИ ЗА 4 ШАГА</h2><div class="step"><b>01</b><span>Скачай файл для своего устройства.</span></div><div class="step"><b>02</b><span>Установи DPN и открой приложение.</span></div><div class="step"><b>03</b><span>Зарегистрируйся или войди в свой аккаунт DPN.</span></div><div class="step"><b>04</b><span>Скопируй пробный код из блока «Твой код» и <a href="#activation-guide">активируй его по инструкции</a>.</span></div></div>
-      <div class="lower-panel"><div class="section-kicker">03 / пробный доступ</div><h2>ТВОЙ КОД</h2><div class="code-line"><code id="trialCode">7NNAREAK</code><button class="copy-btn" id="copyCode" type="button">КОПИРОВАТЬ</button></div><p class="code-help">7 дней бесплатного доступа. После регистрации активируй код в приложении DPN.</p><p class="copy-status" id="copyStatus" aria-live="polite"></p><a class="activation-link" href="#activation-guide" aria-controls="activation-panel">Как активировать код — инструкция ниже ↓</a><p class="activation-path">Настройки → Центр пользователя → Применить код активации</p></div>
-    </section>
-
-
-
-    <section class="guide-section shell" id="activation-guide" aria-labelledby="activation-title">
-      <div class="section-kicker">Пробный доступ — активация кода</div><h2 id="activation-title">КУДА ВВЕСТИ КОД?</h2>
-      <div id="activation-panel" class="activation-always-visible">
-        <p class="section-copy">После регистрации откройте «Настройки» → «Центр пользователя». Прокрутите вниз до пункта «Применить код активации», как показано на изображении.</p>
-        <div class="activation-single-layout"><figure class="activation-single-figure"><button class="store-zoom-trigger" type="button" data-zoom-src="guide-images/activation-single-ru.png" data-zoom-alt="Центр пользователя DPN: пункт Применить код активации" aria-label="Увеличить инструкцию активации" aria-haspopup="dialog"><img src="guide-images/activation-single-ru.png" width="748" height="2103" loading="lazy" alt="Центр пользователя DPN: пункт Применить код активации выделен красным овалом и стрелкой"></button><figcaption>Пример интерфейса Android. На других устройствах расположение может отличаться.</figcaption></figure>
-        <div class="activation-single-copy"><div class="section-kicker">7 дней бесплатно</div><h3>ЗАРЕГИСТРИРУЙСЯ.<br>ВВЕДИ КОД.<br>ПОПРОБУЙ DPN.</h3><ol><li>Войдите в свой аккаунт DPN.</li><li>В «Центре пользователя» прокрутите страницу вниз.</li><li>Нажмите «Применить код активации» — пункт выделен на изображении.</li><li>Вставьте <strong>7NNAREAK</strong> и подтвердите активацию.</li></ol><a class="action" href="#trialCode">Скопировать код ↑</a><p>Нужна помощь? <a href="https://t.me/DPNVPN2">Напишите в Telegram ↗</a></p></div></div></div>
-    </section>
-
-    <section class="guide-section shell" id="iphone-guide" aria-labelledby="iphone-title">
-      <div class="section-kicker">iPhone / iPad — инструкция</div><h2 id="iphone-title">ВЫБЕРИ СПОСОБ УСТАНОВКИ</h2>
-      <p class="section-copy">Если DPN недоступен в вашем регионе App Store, используйте подходящий собственный Apple Account или приглашение TestFlight. Ниже — обе инструкции.</p>
-
-      <details id="appstore-guide"><summary>01 / App Store — официальная версия DPN</summary><div class="guide-body"><div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="appstore-guide">Свернуть инструкцию App Store ↑</button></div>
-        <p>На iPhone требуется iOS 17.4 или новее, на iPad — iPadOS 17.4 или новее. Если приложение уже доступно для вашего аккаунта, переходите сразу к загрузке.</p>
-        <a class="action primary" href="https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811" target="_blank" rel="noopener noreferrer">Открыть DPN в App Store ↗</a>
-        <h3>Приложение недоступно в вашем регионе?</h3>
-        <p>Выберите подходящий способ ниже: изменить регион текущего аккаунта или войти в свой другой аккаунт магазина.</p>
-
-        <details class="store-route" id="region-route"><summary>A / Изменить регион текущего аккаунта</summary><div class="guide-body" id="region-screenshots"><div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="region-route">Свернуть смену региона ↑</button></div>
-          <p class="guide-note">Перед изменением израсходуйте баланс и завершите подписки, блокирующие смену региона. Проверьте незавершенные покупки, семейный доступ и требования к платежным данным. <a href="https://support.apple.com/ru-ru/118283" target="_blank" rel="noopener noreferrer">Подготовка по инструкции Apple ↗</a></p>
-          <div class="region-step-grid"><article class="region-step"><div class="region-step-title"><span>1</span><h4>Откройте настройки магазина</h4></div><p>«Настройки» → ваше имя → «Контент и покупки» → «Просмотреть». В другой версии iOS раздел может называться «Медиаматериалы и покупки».</p><a class="region-image-link" href="guide-images/beeline-region-5.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Откройте настройки магазина"><img src="guide-images/beeline-region-5.png" alt="Настройки Apple: синим выделена строка Контент и покупки" loading="lazy"></a></article>
-<article class="region-step"><div class="region-step-title"><span>2</span><h4>Выберите «Страна/регион»</h4></div><p>В настройках учетной записи нажмите выделенную строку.</p><a class="region-image-link" href="guide-images/beeline-region-2.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Выберите «Страна/регион»"><img src="guide-images/beeline-region-2.png" alt="Настройки учетной записи: синим выделена строка Страна/регион" loading="lazy"></a></article>
-<article class="region-step"><div class="region-step-title"><span>3</span><h4>Укажите новый регион</h4></div><p>Выберите страну, в магазине которой доступен DPN, с учетом требований Apple.</p><a class="region-image-link" href="guide-images/beeline-region-3.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Укажите новый регион"><img src="guide-images/beeline-region-3.png" alt="Список стран и регионов в настройках App Store" loading="lazy"></a></article>
-<article class="region-step"><div class="region-step-title"><span>4</span><h4>Завершите изменение</h4></div><p>Прочитайте условия. Если согласны, подтвердите их. При запросе Apple укажите действительные платежные данные и адрес.</p><a class="region-image-link" href="guide-images/beeline-region-4.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Завершите изменение"><img src="guide-images/beeline-region-4.png" alt="Экран Положения и условия: выделена кнопка Принять" loading="lazy"></a></article></div>
-        <div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="region-route">Свернуть смену региона ↑</button></div></div></details>
-
-        <details class="store-route" id="switch-route"><summary>B / Войти в свой аккаунт другого региона</summary><div class="guide-body"><div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="switch-route">Свернуть смену аккаунта ↑</button></div>
-          <p>Этот путь — для тех, у кого уже есть собственный Apple Account нужного региона. Меняется аккаунт магазина, а не вход в iCloud.</p>
-          <div class="region-step-grid switch-grid"><article class="region-step"><div class="region-step-title"><span>1</span><h4>Откройте «Контент и покупки»</h4></div><p>«Настройки» → ваше имя → раздел магазина.</p><a class="region-image-link" href="guide-images/beeline-region-5.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Откройте «Контент и покупки»"><img src="guide-images/beeline-region-5.png" alt="В настройках Apple выделен раздел Контент и покупки" loading="lazy"></a></article>
-<article class="region-step"><div class="region-step-title"><span>2</span><h4>Выйдите только из магазина</h4></div><p>Нажмите «Выйти» в меню покупок. Из iCloud выходить не нужно.</p><a class="region-image-link" href="guide-images/beeline-region-6.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Выйдите только из магазина"><img src="guide-images/beeline-region-6.png" alt="Меню раздела покупок: выделена кнопка Выйти" loading="lazy"></a></article>
-<article class="region-step"><div class="region-step-title"><span>3</span><h4>Войдите в свой другой аккаунт</h4></div><p>Используйте собственный Apple Account подходящего региона и подтвердите вход.</p><a class="region-image-link" href="guide-images/beeline-region-7.png" target="_blank" rel="noopener noreferrer" aria-label="Увеличить скриншот: Войдите в свой другой аккаунт"><img src="guide-images/beeline-region-7.png" alt="Форма входа в учетную запись Apple; пример из исходной статьи" loading="lazy"></a></article></div>
-          <p class="value-note">Выход из аккаунта покупок может повлиять на загруженный медиаконтент Apple. Сохраните доступ к аккаунту, с которого установите DPN: он может понадобиться для обновлений.</p>
-        <div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="switch-route">Свернуть смену аккаунта ↑</button></div></div></details>
-
-
-        <div class="store-download-step" id="appstore-dpn-step"><span class="shot-label">После смены региона или аккаунта</span><h3>Найдите и скачайте DPN</h3>
-          <div class="appstore-final-grid">
-            <figure class="appstore-final-card"><h4>1 / Введите DPN и выберите Beyond VPN</h4><p>Откройте поиск App Store, введите <b>DPN</b> и выберите подсказку <b>«dpn – beyond vpn»</b>, выделенную рамкой.</p><button class="store-shot-crop store-search-crop store-zoom-trigger" type="button" data-zoom-src="guide-images/dpn-appstore-search-original.png" data-zoom-alt="Поиск App Store: выберите dpn – beyond vpn" aria-label="Увеличить скриншот" aria-haspopup="dialog"><img src="guide-images/dpn-appstore-search-original.png" alt="Реальный скриншот поиска App Store: Dpn в строке поиска и первая подсказка dpn – beyond vpn" width="1290" height="2796" loading="lazy"><span class="screen-highlight store-search-mark" aria-hidden="true"><span>1</span></span></button></figure>
-            <figure class="appstore-final-card"><h4>2 / Проверьте приложение и установите</h4><p>Откройте <b>DPN – Beyond VPN</b> от <b>Deeper Network Inc</b>. Нажмите кнопку загрузки или значок облака. Если видите <b>«Открыть»</b>, приложение уже установлено.</p><button class="store-shot-crop store-detail-crop store-zoom-trigger" type="button" data-zoom-src="guide-images/dpn-appstore-detail-ru-translated.png" data-zoom-alt="DPN – Beyond VPN: приложение и кнопка Открыть" aria-label="Увеличить скриншот" aria-haspopup="dialog"><img src="guide-images/dpn-appstore-detail-ru-translated.png" alt="Русский перевод предоставленного японского скриншота App Store: DPN – Beyond VPN, разработчик Deeper Network Inc и кнопка Открыть" width="852" height="1846" loading="lazy"><span class="screen-highlight store-open-mark" aria-hidden="true"><span>2</span></span></button></figure>
-          </div>
-          <p class="appstore-after-install"><strong>После установки:</strong> откройте DPN, зарегистрируйтесь или войдите, затем <a href="#activation-guide">активируйте пробный код по инструкции</a>.</p>
-          <a class="action primary" href="https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811" target="_blank" rel="noopener noreferrer">Перейти к DPN ↗</a>
+    </div>
+    <div class="dl" data-os="ios">
+      <span class="tag">Ваше устройство</span><small>Скачать для</small><strong>iPhone / iPad</strong>
+      <em dir="ltr">iOS 17.4+</em>
+      <div class="acts">
+        <a data-platform="ios" href="https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811" target="_blank" rel="noopener">App Store</a>
+        <a data-platform="ios-testflight" href="https://testflight.apple.com/join/2QrTm6P9" target="_blank" rel="noopener">TestFlight</a>
+      </div>
+    </div>
+    <div class="dl" data-os="linux">
+      <span class="tag">Ваше устройство</span><small>Скачать для</small><strong>Linux</strong>
+      <em dir="ltr" data-version="linux">3.0.10 · .deb · 48 МБ</em>
+      <div class="acts">
+        <a data-platform="linux" data-download="linux-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261120-linux-x86-64.deb">Скачать&nbsp;.deb</a>
+      </div>
+    </div>
+  </div>
+  <div class="trust3">
+    <div><h3>Официальная сборка</h3><p>Файлы публикует сама команда Deeper Network: на собственном сервере и в репозитории <span class="nw" dir="ltr">DeeperNetwork/dpn-app</span> на GitHub.</p></div>
+    <div><h3>Это можно проверить</h3><p>Для каждого файла в репозитории указана контрольная сумма SHA-256 — в файле SHA256SUMS.txt. <a href="https://github.com/DeeperNetwork/dpn-app/releases/latest" target="_blank" rel="noopener">Все файлы и контрольные суммы ↗</a></p></div>
+    <div><h3>Не то устройство?</h3><p>Если устройство определилось неверно, просто выберите нужную карточку. На Mac проверьте тип процессора: меню Apple → «Об этом Mac».</p></div>
+  </div>
+  <details class="more-dl">
+    <summary>Другие способы скачать<i aria-hidden="true"></i></summary>
+    <div>
+      <p><a data-platform="android-apk-official" data-download="android-official" href="https://downloads.deeper.network/DPN/release/DPN-3.0.10.261121%2Ba5c09cc-android.apk">Скачать Android APK с сервера Deeper Network</a></p>
+      <p><b>Запасная загрузка (GitHub)</b><br>
+        <a data-platform="windows-github" data-download="windows" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120-windows-x86-64.exe">Windows .exe</a> ·
+        <a data-platform="mac-arm-github" data-download="mac_arm" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120%2Bf40d51b-macos-arm-64.dmg">Mac Apple Silicon</a> ·
+        <a data-platform="mac-intel-github" data-download="mac_intel" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120%2Bf40d51b-macos-x86-64.dmg">Mac Intel</a> ·
+        <a data-platform="linux-github" data-download="linux" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261120-linux-x86-64.deb">Linux .deb</a> ·
+        <a data-platform="android-apk-github" data-download="android" href="https://github.com/DeeperNetwork/dpn-app/releases/download/downloads-2026-11-26/DPN-3.0.10.261121%2Ba5c09cc-android.apk">Android APK</a>
+      </p>
+      <p><a href="https://storage.yandexcloud.net/dpn-android-download-ru/DPN-3.0.9.261115%2B2e6ad0b-android-x64.apk">Предыдущая версия Android 3.0.9 · Yandex Cloud</a></p>
+    </div>
+  </details>
+  <p class="archive"><a class="more" href="https://dpn.deeper.network/download/versions?lang=ru-RU#download-history-title">Предыдущие версии</a></p>
+  <div class="two-ios" id="iphone"><div class="head s"><h3 id="iphone-guide">iPhone и iPad: два способа установки</h3><p>Если DPN нет в вашем регионе App Store, используйте TestFlight.</p></div>
+    <div class="pair">
+      <div class="pcard"><p class="lab">Способ 1</p><h3>App Store: официальная версия DPN</h3><p>Нужна iOS 17.4 или новее.</p><a class="more" data-platform="ios" href="https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811" target="_blank" rel="noopener">Открыть DPN в App Store ↗</a></div>
+      <div class="pcard alt"><p class="lab">Способ 2</p><h3>TestFlight: тестовая версия DPN Lite</h3><p>DPN Lite работает с тем же аккаунтом и тем же пробным кодом. Установите TestFlight из App Store, откройте приглашение, нажмите «Принять», затем «Установить».</p><a class="more" data-platform="ios-testflight" href="https://testflight.apple.com/join/2QrTm6P9" target="_blank" rel="noopener">Открыть DPN Lite в TestFlight ↗</a></div>
+    </div><div class="helps ru-ios">
+      <details id="appstore-guide"><summary><span>App Store: приложения нет в вашем регионе? Пошаговая инструкция</span><i aria-hidden="true"></i></summary><div class="steps-ru">
+        <p>Выберите подходящий способ: изменить регион текущего аккаунта или войти в свой другой аккаунт магазина.</p>
+        <h4 id="region-route">A. Изменить регион текущего аккаунта</h4>
+        <p>Перед изменением израсходуйте баланс и завершите подписки, которые мешают смене региона. Проверьте незавершённые покупки, семейный доступ и требования к платёжным данным. <a href="https://support.apple.com/ru-ru/118283" target="_blank" rel="noopener">Подготовка по инструкции Apple ↗</a></p>
+        <ol><li><b>Откройте настройки магазина.</b> «Настройки» → ваше имя → «Контент и покупки» → «Просмотреть». В другой версии iOS раздел может называться «Медиаматериалы и покупки».</li><li><b>Выберите «Страна/регион».</b></li><li><b>Укажите новый регион.</b> Выберите страну, в магазине которой доступен DPN, с учётом требований Apple.</li><li><b>Завершите изменение.</b> Прочитайте условия. Если согласны, подтвердите их. При запросе Apple укажите действительные платёжные данные и адрес.</li></ol>
+        <div class="guide-images">
+          <a href="guide-images/beeline-region-5.png" class="guide-image"><img src="guide-images/beeline-region-5.png" alt="Настройки Apple: синим выделена строка Контент и покупки" loading="lazy"></a>
+          <a href="guide-images/beeline-region-2.png" class="guide-image"><img src="guide-images/beeline-region-2.png" alt="Настройки учетной записи: синим выделена строка Страна/регион" loading="lazy"></a>
+          <a href="guide-images/beeline-region-3.png" class="guide-image"><img src="guide-images/beeline-region-3.png" alt="Список стран и регионов в настройках App Store" loading="lazy"></a>
+          <a href="guide-images/beeline-region-4.png" class="guide-image"><img src="guide-images/beeline-region-4.png" alt="Экран Положения и условия: выделена кнопка Принять" loading="lazy"></a>
         </div>
-        <p class="value-note region-source">Скриншоты настроек: <a href="https://moskva.beeline.ru/shop/review/kak-pomenyat-region-na-iphone/" target="_blank" rel="noopener noreferrer">билайн — инструкция по смене региона ↗</a>. Пояснения сокращены для установки DPN. Названия пунктов и вид экранов зависят от версии iOS.</p>
-      <div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="appstore-guide">Свернуть инструкцию App Store ↑</button></div></div></details>
+        <h4 id="switch-route">B. Войти в свой аккаунт другого региона</h4>
+        <p>Этот путь для тех, у кого уже есть собственный Apple Account нужного региона. Меняется аккаунт магазина, а не вход в iCloud.</p>
+        <ol><li><b>Откройте «Контент и покупки».</b> «Настройки» → ваше имя → раздел магазина.</li><li><b>Выйдите только из магазина.</b> Нажмите «Выйти» в меню покупок. Из iCloud выходить не нужно.</li><li><b>Войдите в свой другой аккаунт.</b> Используйте собственный Apple Account подходящего региона и подтвердите вход.</li></ol>
+        <p class="fine">Выход из аккаунта покупок может повлиять на загруженный медиаконтент Apple. Сохраните доступ к аккаунту, с которого установите DPN: он может понадобиться для обновлений.</p>
+        <div class="guide-images">
+          <a href="guide-images/beeline-region-5.png" class="guide-image"><img src="guide-images/beeline-region-5.png" alt="Настройки Apple: синим выделена строка Контент и покупки" loading="lazy"></a>
+          <a href="guide-images/beeline-region-6.png" class="guide-image"><img src="guide-images/beeline-region-6.png" alt="Меню раздела покупок: выделена кнопка Выйти" loading="lazy"></a>
+          <a href="guide-images/beeline-region-7.png" class="guide-image"><img src="guide-images/beeline-region-7.png" alt="Форма входа в учетную запись Apple; пример из исходной статьи" loading="lazy"></a>
+        </div>
+        <h4 id="appstore-dpn-step">После смены региона или аккаунта</h4>
+        <ol><li>Откройте поиск App Store, введите DPN и выберите «dpn – beyond vpn».</li><li>Откройте DPN – Beyond VPN от Deeper Network Inc. и нажмите кнопку загрузки или значок облака. Если видите «Открыть», приложение уже установлено.</li><li>Откройте DPN, зарегистрируйтесь или войдите, затем <a href="#activation-code">активируйте пробный код</a>.</li></ol>
+        <div class="guide-images">
+          <a href="guide-images/dpn-appstore-search-original.png" class="guide-image"><img src="guide-images/dpn-appstore-search-original.png" alt="Реальный скриншот поиска App Store: Dpn в строке поиска и первая подсказка dpn – beyond vpn" width="1290" height="2796" loading="lazy"></a>
+          <a href="guide-images/dpn-appstore-detail-ru-translated.png" class="guide-image"><img src="guide-images/dpn-appstore-detail-ru-translated.png" alt="Русский перевод предоставленного японского скриншота App Store: DPN – Beyond VPN, разработчик Deeper Network Inc и кнопка Открыть" width="852" height="1846" loading="lazy"></a>
+        </div>
+      </div></details>
+      <details id="testflight-guide"><summary><span>TestFlight и DPN Lite: установка по шагам</span><i aria-hidden="true"></i></summary><div class="steps-ru">
+        <p>Если TestFlight ещё не установлен, выполните все четыре шага. Если уже установлен, переходите к шагу 3.</p>
+        <ol><li><b>Откройте приглашение.</b> На странице приглашения сначала нажмите верхнюю кнопку «Открыть в App Store»: она ведёт к TestFlight.</li><li><b>Установите TestFlight.</b> В App Store проверьте название TestFlight и разработчика Apple, затем нажмите «Загрузить». Дождитесь установки.</li><li><b>Вернитесь к приглашению DPN.</b> В блоке DPN Lite нажмите нижнюю кнопку «Открыть в TestFlight».</li><li><b>Примите приглашение и установите DPN Lite.</b> В TestFlight нажмите «Принять», затем «Установить». После установки откройте DPN Lite, войдите или зарегистрируйтесь и <a href="#activation-code">активируйте пробный код</a>.</li></ol>
+        <div class="guide-images">
+          <a href="guide-images/tf-dpn-invitation-ru.png" class="guide-image"><img src="guide-images/tf-dpn-invitation-ru.png" alt="Русский перевод страницы приглашения DPN Lite: сначала установите TestFlight через верхнюю кнопку" width="852" height="1846" loading="lazy"></a>
+          <a href="guide-images/tf-store-install-ru.png" class="guide-image"><img src="guide-images/tf-store-install-ru.png" alt="Русский перевод страницы TestFlight в App Store: кнопка Загрузить" width="852" height="1846" loading="lazy"></a>
+          <a href="guide-images/tf-dpn-accept-ru.png" class="guide-image"><img src="guide-images/tf-dpn-accept-ru.png" alt="Русский перевод TestFlight: приложение DPN Lite и кнопка Принять" width="852" height="1846" loading="lazy"></a>
+        </div>
+        <p class="fine">Срок, который TestFlight показывает для тестовой сборки, не является сроком пробного доступа аккаунта. Устанавливайте новые сборки по мере выхода.</p>
+      </div></details>
+      <p class="iphelp">Не удалось установить, получить SMS, активировать код или подключиться? Напишите в <a href="https://t.me/DPNVPN2" target="_blank" rel="noopener">группу помощи DPN в Telegram ↗</a>. Укажите модель устройства, версию системы и текст ошибки. Пароли и SMS-коды присылать не нужно.</p>
+    </div></div>
+</div></section>
 
-      <details id="testflight-guide"><summary>02 / TestFlight — установка тестовой версии</summary><div class="guide-body"><div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="testflight-guide">Свернуть инструкцию TestFlight ↑</button></div>
-        <p>DPN Lite совместим с аккаунтом и пробным кодом DPN; основные функции соответствуют официальной версии. Если TestFlight ещё не установлен, выполните все четыре шага. Если уже установлен — переходите к шагу 3.</p>
-        <div class="hero-actions"><a class="action primary" href="https://testflight.apple.com/join/2QrTm6P9">Открыть DPN Lite в TestFlight ↗</a><a class="action" href="https://apps.apple.com/app/testflight/id899247664">Скачать TestFlight в App Store ↗</a></div>
-        <div class="screenshot-guide" id="testflight-screenshots"><h4>Установка TestFlight и DPN Lite — по шагам</h4><div class="tf-real-grid"><article class="tf-real-step"><h5>1 / Откройте приглашение</h5><p>На странице приглашения сначала нажмите верхнюю кнопку <b>«Открыть в App Store»</b> — она ведёт к TestFlight.</p><button class="tf-real-crop tf-invite-top" type="button" data-zoom-src="guide-images/tf-dpn-invitation-ru.png" data-zoom-alt="Русский перевод страницы приглашения DPN Lite: сначала установите TestFlight через верхнюю кнопку" aria-label="Увеличить скриншот шага 1" aria-haspopup="dialog"><img src="guide-images/tf-dpn-invitation-ru.png" alt="Русский перевод страницы приглашения DPN Lite: сначала установите TestFlight через верхнюю кнопку" width="852" height="1846" loading="lazy"><span class="screen-highlight tf-mark-invite-top" aria-hidden="true"><span>1</span></span></button></article><article class="tf-real-step"><h5>2 / Установите TestFlight</h5><p>В App Store проверьте название <b>TestFlight</b> и разработчика <b>Apple</b>, затем нажмите <b>«Загрузить»</b>. Дождитесь установки.</p><button class="tf-real-crop tf-store-top" type="button" data-zoom-src="guide-images/tf-store-install-ru.png" data-zoom-alt="Русский перевод страницы TestFlight в App Store: кнопка Загрузить" aria-label="Увеличить скриншот шага 2" aria-haspopup="dialog"><img src="guide-images/tf-store-install-ru.png" alt="Русский перевод страницы TestFlight в App Store: кнопка Загрузить" width="852" height="1846" loading="lazy"><span class="screen-highlight tf-mark-store-get" aria-hidden="true"><span>2</span></span></button></article><article class="tf-real-step"><h5>3 / Вернитесь к приглашению DPN</h5><p>Вернитесь в браузер на страницу из шага 1. В блоке <b>DPN Lite</b> нажмите нижнюю кнопку <b>«Открыть в TestFlight»</b>.</p><button class="tf-real-crop tf-invite-bottom" type="button" data-zoom-src="guide-images/tf-dpn-invitation-ru.png" data-zoom-alt="Русский перевод нижней части приглашения: кнопка Открыть в TestFlight для DPN Lite" aria-label="Увеличить скриншот шага 3" aria-haspopup="dialog"><img src="guide-images/tf-dpn-invitation-ru.png" alt="Русский перевод нижней части приглашения: кнопка Открыть в TestFlight для DPN Lite" width="852" height="1846" loading="lazy"><span class="screen-highlight tf-mark-invite-bottom" aria-hidden="true"><span>3</span></span></button></article><article class="tf-real-step"><h5>4 / Примите приглашение и установите DPN Lite</h5><p>В TestFlight нажмите <b>«Принять»</b>, затем <b>«Установить»</b>, когда эта кнопка появится. После установки откройте DPN Lite.</p><button class="tf-real-crop tf-accept-top" type="button" data-zoom-src="guide-images/tf-dpn-accept-ru.png" data-zoom-alt="Русский перевод TestFlight: приложение DPN Lite и кнопка Принять" aria-label="Увеличить скриншот шага 4" aria-haspopup="dialog"><img src="guide-images/tf-dpn-accept-ru.png" alt="Русский перевод TestFlight: приложение DPN Lite и кнопка Принять" width="852" height="1846" loading="lazy"><span class="screen-highlight tf-mark-accept" aria-hidden="true"><span>4</span></span></button></article></div></div>
-        <div class="activation-finish"><strong>DPN Lite установлен?</strong> Войдите или зарегистрируйтесь, затем <a href="#activation-guide">активируйте пробный код по инструкции</a>.</div>
-        <p class="value-note">На снимке DPN Lite указано 75 дней до истечения тестовой сборки — это не срок пробного доступа аккаунта. Актуальный остаток виден в TestFlight. Устанавливайте новые сборки по мере выхода.</p>
-        <p class="value-note">Если приглашение закрыто, мест нет или устройство не поддерживается, воспользуйтесь инструкцией App Store выше или напишите в <a href="https://t.me/DPNVPN2" target="_blank" rel="noopener noreferrer">группу помощи DPN</a>.</p>
-        <div class="guide-toolbar"><button class="guide-close" type="button" data-close-guide="testflight-guide">Свернуть инструкцию TestFlight ↑</button></div></div></details>
+<section class="band" id="activation-code"><div class="wrap">
+  <div class="head"><p class="kicker">Начало работы</p><h2>Начните за 4 шага</h2></div>
+  <div class="start" id="setup">
+    <ol class="steps4"><li><h3>Скачать</h3><p>Скачайте файл для своего устройства или установите приложение из App Store или Google Play.</p></li>
+      <li><h3>Установите и откройте</h3><p>Установите DPN и откройте приложение.</p></li>
+      <li><h3>Создайте аккаунт</h3><p>Зарегистрируйтесь или войдите в аккаунт DPN.</p></li>
+      <li><h3>Введите код</h3><p>В приложении: Настройки → Центр пользователя → Применить код активации.</p></li></ol>
+    <div class="codecard"><p class="lab">Пробный доступ</p><h3>Ваш код</h3>
+      <div class="code big"><div><b dir="ltr" id="trialCode">7NNAREAK</b></div><button class="copy" type="button" aria-live="polite" data-copy="7NNAREAK">Скопировать код</button></div>
+      <ul class="t"><li>7 дней полного доступа бесплатно</li><li>Карта не нужна</li><li>До 5 устройств на один аккаунт</li></ul>
+      <a class="btn" href="#downloads" data-place="start">Скачать DPN</a></div>
+  </div>
+  <div class="vid" id="video-guide">
+    <video class="vth" controls playsinline preload="none" width="1080" height="1920"
+           poster="../assets/video/dpn-quick-start-poster.jpg" aria-labelledby="video-title">
+      <source src="../assets/video/dpn-quick-start-ru.mp4" type="video/mp4">
+      <a href="../assets/video/dpn-quick-start-ru.mp4">Открыть видео</a>
+    </video>
+    <div><p class="kicker">Быстрый старт · 40 секунд</p><h3 id="video-title">От скачивания до подключения</h3>
+      <p>Короткое видео: скачайте DPN, создайте аккаунт и активируйте 7 дней бесплатного доступа.</p>
+      <a class="ghost" href="../assets/video/dpn-quick-start-ru.mp4">Открыть видео отдельно ↗</a>
+      <p class="fine">В видео показан Android. Для iPhone есть <a href="#iphone-guide">отдельная инструкция</a>.</p>
+    </div>
+  </div>
+  <div class="helps">
+    <details id="activation-guide"><summary>Куда ввести код?<i aria-hidden="true"></i></summary><div><ol><li>Войдите в аккаунт DPN.</li><li>Откройте «Настройки», затем «Центр пользователя» и прокрутите вниз.</li><li>Нажмите «Применить код активации».</li><li>Вставьте 7NNAREAK и подтвердите.</li></ol><figure class="codepic"><a class="guide-image" href="guide-images/activation-single-ru.png"><img src="download-v8/images/img-37.webp" alt="Настройки DPN: «Центр пользователя» со строкой «Применить код активации»" width="740" height="570" loading="lazy" decoding="async"></a><figcaption>Пример экрана на Android. На других устройствах расположение может отличаться.</figcaption></figure></div></details>
+    <details><summary>Как установить на Android из файла APK<i aria-hidden="true"></i></summary><div><ol><li>Выберите APK на карточке Android. Если откроется Яндекс Диск, нажмите «Скачать». Откройте папку «Загрузки».</li><li>Откройте файл. Android спросит разрешение — это обычный запрос для приложений не из магазина.</li><li>Включите разрешение для браузера, вернитесь и нажмите «Установить».</li><li>Откройте DPN, зарегистрируйтесь, разрешите VPN-подключение и введите код.</li></ol></div></details>
+  </div>
+</div></section>
 
-      <div class="guide-help"><strong>Не удалось установить, получить SMS, активировать код или подключиться?</strong><br>Напишите в <a href="https://t.me/DPNVPN2" target="_blank" rel="noopener noreferrer">группу помощи DPN в Telegram ↗</a>. Укажите модель устройства, версию системы и текст ошибки. Пароли и SMS-коды присылать не нужно.</div>
-    </section>
-    <section class="feedback shell" aria-labelledby="feedback-title"><div><h2 id="feedback-title">ПОМОГИТЕ УЛУЧШИТЬ DPN</h2><p>Начните с 7 дней бесплатно. Вступите в группу и поделитесь содержательной обратной связью — подарим ещё 30 дней. За ценные предложения и активное участие в улучшении приложения — до года бесплатного доступа. Отзывы о проблемах тоже важны.</p></div><a class="action primary" href="https://t.me/DPNVPN2" target="_blank" rel="noopener noreferrer">Присоединиться ↗</a></section>
+<section id="why"><div class="wrap">
+  <div class="head"><p class="kicker">Главное отличие</p><h2 id="why-dpn">Почему важен домашний IP</h2>
+  <p class="lead">Сайты видят не только страну, но и тип адреса. Адрес дата-центра часто распознаётся. Домашний, или резидентный, IP — это адрес настоящего домашнего интернет-подключения.</p></div>
+  <div class="why">
+    <div class="pic"><img src="download-v8/images/img-05.webp" alt="Дома, соединённые в сеть" width="1000" height="561" loading="lazy" decoding="async"></div>
+    <div class="vs">
+      <div class="vcard"><p class="lab">Обычный VPN</p><h3>Адрес дата-центра</h3>
+        <div class="path"><span>Вы</span><i></i><span>Дата-центр</span><i></i><span>Сайт</span></div>
+        <ul class="t"><li class="x">Частые капчи в поиске</li><li class="x">«Похоже, вы используете VPN или прокси»</li><li class="x">Дополнительные проверки при входе</li><li class="x">Весь трафик в одном туннеле: местные приложения работают медленнее</li></ul></div>
+      <div class="vcard good"><p class="lab">DPN</p><h3>Домашний IP</h3>
+        <div class="path"><span>Вы</span><i></i><span>Домашнее подключение</span><i></i><span>Сайт</span></div>
+        <ul class="t"><li>Соединение выглядит как обычный домашний интернет</li><li>Меньше капч и дополнительных проверок</li><li>Узлы в 150+ странах</li><li>Свой маршрут для каждого приложения; местные идут напрямую</li></ul></div>
+    </div>
+  </div>
+  <div class="uses">
+    <div><h3>ИИ-сервисы</h3><p>ИИ-сервисы видят домашний адрес в выбранной вами стране, а не общий адрес дата-центра.</p></div>
+    <div><h3>Стриминг</h3><p>Выберите страну — и сервис увидит обычное домашнее подключение из неё. Доступность зависит от самого сервиса.</p></div>
+    <div><h3>Поездки</h3><p>За границей используйте IP своей страны, чтобы привычные сервисы видели знакомое подключение.</p></div>
+    <div><h3>Банк и местные приложения</h3><p>Идут напрямую, на обычной скорости. DPN не нужно выключать, чтобы открыть банк или приложение доставки.</p></div>
+  </div>
+</div></section>
 
-    <section class="contacts shell"><div><strong>Остались вопросы?</strong><p>Напиши нам в VK или Telegram — поможем с установкой.</p></div><div class="contact-list"><a class="contact-link" href="https://vk.cc/d2nvkB" target="_blank" rel="noopener noreferrer" aria-label="Написать в VK">VK ↗</a><a class="contact-link" href="https://t.me/DPNVPN2" target="_blank" rel="noopener noreferrer" aria-label="Написать в Telegram">TELEGRAM ↗</a></div></section>
-  </main>
+<section id="screens"><div class="wrap">
+  <div class="head"><p class="kicker">DPN: Beyond VPN</p><h2>Посмотрите интерфейс DPN</h2><p class="lead">Экран подключения, маршруты для приложений и фильтрация в приложении DPN.</p></div>
+  <div class="shots"><figure><img src="download-v8/images/img-35.webp" alt="" width="420" height="910" loading="lazy" decoding="async"><figcaption>Приложение DPN: экран подключения</figcaption></figure><figure><img src="download-v8/images/img-33.webp" alt="" width="420" height="910" loading="lazy" decoding="async"><figcaption>Приложение DPN: маршрутизация по приложениям</figcaption></figure><figure><img src="download-v8/images/img-34.webp" alt="" width="420" height="910" loading="lazy" decoding="async"><figcaption>Приложение DPN: фильтрация</figcaption></figure></div>
+</div></section>
+<section class="one"><div class="wrap">
+  <h2>Одно приложение вместо нескольких</h2>
+  <ul><li>VPN</li><li>Домашний IP</li><li>Фильтр рекламы и трекеров</li><li>Маршрутизация по приложениям</li><li>Защита от угроз</li></ul>
+  <p>Настройте один раз и оставьте DPN включённым. Местные приложения продолжают работать, так что включать и выключать его больше не нужно.</p>
+</div></section>
 
-  <dialog class="image-zoom" id="image-zoom" aria-label="Просмотр скриншота">
-    <div class="zoom-header"><button type="button" class="zoom-close" id="zoom-close" aria-label="Закрыть изображение">✕</button></div>
-    <img id="zoom-image" alt="Увеличенный скриншот">
-  </dialog>
+<section class="band" id="features"><div class="wrap">
+  <div class="head"><p class="kicker">Возможности</p><h2>Маршрутизация по приложениям и более глубокая фильтрация</h2>
+  <p class="lead">DPN создан для тех, кому нужна альтернатива VPN, которая не отправляет все приложения в один туннель.</p></div>
+  <div class="bento">
+    <article class="tile a"><div class="im"><img src="download-v8/images/img-06.webp" alt="" width="900" height="507" loading="lazy" decoding="async"></div><div class="tx"><p class="lab">App Relocator</p><h3>Свой маршрут для каждого приложения</h3><p>Большинство VPN отправляют весь трафик в один туннель. В DPN выбранные приложения идут через зашифрованные туннели, а местные могут работать напрямую — для совместимости и обычной скорости.</p><ul class="t"><li>Разные приложения — разные страны, одновременно</li><li>DPN запоминает маршрут для каждого приложения</li><li>Местные приложения идут напрямую</li></ul><a class="more" href="https://shop.deeper.network/blogs/tutorials/tired-of-turning-your-vpn-on-and-off-smart-routing-makes-it-easier" target="_blank" rel="noopener">Подробнее (на английском) →</a></div></article>
+    <article class="tile b"><div class="tx"><p class="lab">Три режима маршрутизации</p><h3>Smart, Full или Direct</h3><ul class="modes"><li><b>Smart Route</b>Каждое поддерживаемое приложение использует выбранную вами страну. Остальной трафик идёт напрямую.</li><li><b>Full Route</b>Весь трафик идёт через одну страну.</li><li><b>Direct Route</b>Без туннеля, фильтр остаётся включённым.</li></ul></div></article>
+    <article class="tile c"><div class="im"><img src="download-v8/images/img-07.webp" alt="" width="900" height="507" loading="lazy" decoding="async"></div><div class="tx"><p class="lab">Многоузловые туннели</p><h3>Стабильно даже в часы пик</h3><p>Обычный VPN ведёт трафик через один сервер: если он загружен, всё замедляется. DPN ведёт каждый туннель через несколько узлов параллельно. Если один узел перегружен, его подменяют другие.</p></div></article>
+    <article class="tile c"><div class="im"><img src="download-v8/images/img-08.webp" alt="" width="900" height="507" loading="lazy" decoding="async"></div><div class="tx"><p class="lab">Фильтр на уровне сети</p><h3>Одна подписка — три вида защиты</h3><ul class="t"><li>Реклама: правила для доменов на уровне сети</li><li>Трекеры: меньше отслеживания между приложениями</li><li>Угрозы: известные вредоносные IP и опасные сайты</li></ul><a class="more" href="https://shop.deeper.network/blogs/tutorials/how-to-block-ads-on-iphone-youtube-spotify-more-2026-guide" target="_blank" rel="noopener">Подробнее (на английском) →</a></div></article>
+    <article class="tile c"><div class="im"><img src="download-v8/images/img-09.webp" alt="" width="900" height="507" loading="lazy" decoding="async"></div><div class="tx"><p class="lab">Фильтрация HTTPS</p><h3>Меньше рекламы — и не только в браузере</h3><p>Блокировщик в браузере работает только в браузере. С включённой фильтрацией HTTPS DPN может фильтровать рекламу и внутри поддерживаемых приложений. Для этого нужен корневой сертификат, а на Android фильтрация работает только в браузерах.</p></div></article>
+    <article class="tile c"><div class="im"><img src="download-v8/images/img-10.webp" alt="" width="900" height="507" loading="lazy" decoding="async"></div><div class="tx"><p class="lab">Один аккаунт</p><h3>До 5 устройств, трафик без ограничений</h3><p>Один аккаунт работает на телефоне, ноутбуке и планшете одновременно: на Windows, Mac, Android, iPhone, iPad и Linux.</p></div></article>
+  </div>
+</div></section>
 
-  <footer><div class="shell foot-inner"><span>© 2026 DEEPER NETWORK / DPN</span><span>RU / DOWNLOAD PAGE</span></div></footer>
-  <script>
-    const rows=[...document.querySelectorAll('.download-row')];
-    const quick=document.getElementById('quickDownload');
-    const quickText=document.getElementById('quickText');
-    const detected=document.getElementById('detected');
-    const ua=navigator.userAgent||'';
-    function detectOS(){
-      if(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))return 'ios';
-      if(/Android/i.test(ua))return 'android';
-      if(/Windows/i.test(ua))return 'windows';
-      if(/Macintosh|Mac OS X/i.test(ua))return 'mac';
-      if(/Linux|X11/i.test(ua))return 'linux';
-      return null;
-    }
-    function selectOS(key){
-      rows.forEach(row=>row.classList.toggle('active',row.dataset.os===key||(key==='mac'&&row.dataset.os.startsWith('mac_'))));
-      const names={ios:'iPhone / iPad',android:'Android',windows:'Windows',mac_arm:'Mac · Apple Silicon',mac_intel:'Mac · Intel',linux:'Linux'};
-      detected.style.display='block';
-      if(key==='mac'){
-        detected.innerHTML='Устройство: <b>Mac</b>. Выбери Apple Silicon или Intel ниже.';
-        quick.style.display='none';
-      }else{
-        const row=rows.find(item=>item.dataset.os===key);
-        if(!row)return;
-        detected.innerHTML='Устройство: <b>'+names[key]+'</b>. Можно выбрать другую платформу ниже.';
-        quick.href=row.href;
-        quickText.textContent=key==='ios'?'Как установить на iPhone / iPad':'Скачать для '+names[key];
-        quick.style.display='flex';
-      }
-    }
-    rows.forEach(row=>row.addEventListener('click',()=>selectOS(row.dataset.os)));
-    const os=detectOS();if(os)selectOS(os);
-    if(os==='mac'&&navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
-      navigator.userAgentData.getHighEntropyValues(['architecture']).then(data=>{if(data.architecture==='arm')selectOS('mac_arm');else if(data.architecture==='x86')selectOS('mac_intel');}).catch(()=>{});
-    }
-    document.getElementById('copyCode').addEventListener('click',async()=>{
-      const code=document.getElementById('trialCode').textContent.trim();
-      const status=document.getElementById('copyStatus');
-      try{await navigator.clipboard.writeText(code);status.textContent='Код скопирован.';document.dispatchEvent(new CustomEvent('dpn:copy-success'));}
-      catch(e){const input=document.createElement('textarea');input.value=code;input.style.position='fixed';input.style.opacity='0';document.body.appendChild(input);input.select();const copied=document.execCommand('copy');input.remove();document.dispatchEvent(new CustomEvent(copied?'dpn:copy-success':'dpn:copy-failed'));status.textContent=copied?'Код скопирован.':'Не удалось скопировать. Выдели код вручную.';}
-    });
+<section class="dark" id="compare"><div class="wrap">
+  <div class="head"><p class="kicker">DPN и VPN</p><h2>DPN и VPN: в чём разница?</h2></div>
+  <div class="tw"><table class="cmp"><thead><tr><th scope="col">Функция</th><th scope="col">Обычный VPN</th><th scope="col">DPN</th></tr></thead><tbody><tr><th scope="row">Смена страны IP-адреса</th><td class="yes"><i></i>Да</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Доступ к домашним IP</th><td class="no"><i></i>Обычно нет</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Полная маршрутизация: весь трафик через одну страну</th><td class="yes"><i></i>Да</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Умная маршрутизация: разный трафик — разные маршруты</th><td class="mid">Ограниченно</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">App Relocator: свой маршрут для каждого приложения</th><td class="no"><i></i>Обычно нет</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Каждый туннель проходит через несколько узлов параллельно</th><td class="mid">По-разному</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Фильтр рекламы, трекеров и угроз</th><td class="mid">По-разному</td><td class="yes"><i></i>Да</td></tr><tr><th scope="row">Устройств на один аккаунт</th><td class="mid">По-разному</td><td class="yes"><i></i>До 5</td></tr><tr><th scope="row">Страны с доступными узлами</th><td class="mid">По-разному</td><td class="yes"><i></i>150+</td></tr><tr><th scope="row">Децентрализованная сеть</th><td class="no"><i></i>Нет</td><td class="yes"><i></i>Да</td></tr></tbody></table></div>
+  <div class="cmpfoot"><p>Работа фильтра зависит от платформы и приложения.</p><a class="more" href="https://shop.deeper.network/blogs/tutorials/dpn-vs-vpn-whats-the-difference-in-2026" target="_blank" rel="noopener">Читать полное сравнение DPN и VPN (на английском) →</a></div>
+  <div class="midcta"><a class="btn two" href="#downloads" data-place="compare">Скачать DPN<small>7 дней бесплатно · <span dir="ltr">7NNAREAK</span></small></a></div>
+</div></section>
 
-    document.querySelectorAll('[data-close-guide]').forEach(button=>button.addEventListener('click',()=>{
-      const panel=document.getElementById(button.getAttribute('data-close-guide'));
-      panel.querySelectorAll('details').forEach(child=>{child.open=false;});
-      panel.open=false;
-      const returnTarget=panel.querySelector('summary');
-      if(returnTarget){returnTarget.focus({preventScroll:true});returnTarget.scrollIntoView({block:'nearest'});}
-    }));
+<section><div class="wrap">
+  <div class="head"><p class="kicker">Приложение DPN или устройство?</p><h2>Приложение DPN и Deeper Connect работают вместе</h2>
+  <p class="lead">Приложению не нужно отдельное оборудование. В нём работает тот же движок маршрутизации, что и в наших устройствах, — в самостоятельном приложении.</p></div>
+  <div class="pair">
+    <div class="pcard"><p class="lab">Приложение DPN</p><h3>Защита устройства, которое у вас в руках</h3><ul class="t"><li>Телефон, ноутбук или планшет — дома и в поездке</li><li>Готово за несколько минут: установите, войдите, подключитесь</li><li>Подписка на месяц или год, до 5 устройств</li></ul><a class="btn sm" href="#downloads" data-place="pair">Скачать DPN</a></div>
+    <div class="pcard alt"><p class="lab">Deeper Connect</p><h3>Защита всей домашней сети</h3><ul class="t"><li>Все устройства в домашнем Wi-Fi</li><li>Разовая покупка, без ежемесячной подписки</li><li>DPN работает вместе с Deeper Connect для защиты всей домашней сети</li></ul><a class="ghost big" href="https://shop.deeper.network/" target="_blank" rel="noopener" data-shop="pair">Смотреть устройства Deeper Connect ↗</a></div>
+  </div>
+</div></section>
 
-    const zoomDialog=document.getElementById('image-zoom');
-    const zoomImage=document.getElementById('zoom-image');
-    let zoomTrigger=null;
-    function closeImageZoom(){if(zoomDialog.open)zoomDialog.close();}
-    document.querySelectorAll('[data-zoom-src]').forEach(trigger=>trigger.addEventListener('click',()=>{
-      zoomTrigger=trigger;
-      zoomImage.src=trigger.getAttribute('data-zoom-src');
-      zoomImage.alt=trigger.getAttribute('data-zoom-alt');
-      if(!zoomDialog.open)zoomDialog.showModal();
-      zoomDialog.scrollTop=0;
-    }));
-    zoomImage.addEventListener('click',closeImageZoom);
-    document.getElementById('zoom-close').addEventListener('click',closeImageZoom);
-    zoomDialog.addEventListener('click',event=>{if(event.target===zoomDialog)closeImageZoom();});
-    zoomDialog.addEventListener('cancel',event=>{event.preventDefault();closeImageZoom();});
-    zoomDialog.addEventListener('close',()=>{
-      zoomImage.removeAttribute('src');
-      if(zoomTrigger)zoomTrigger.focus({preventScroll:true});
-    });
-  </script>
+<section class="band" id="reviews"><div class="wrap">
+  <div class="head rowh"><div><p class="kicker">Обзоры</p><h2>Блогеры о Deeper Network</h2>
+  <p class="lead">Обзоры на YouTube и других платформах, от самой большой аудитории к меньшей. Все они — о Deeper Connect, устройстве от Deeper Network, создателей приложения DPN. Это обзоры устройства, а не приложения.</p></div>
+  <div class="carbtn"><button type="button" data-car="-1" aria-label="Предыдущие обзоры">←</button><button type="button" data-car="1" aria-label="Следующие обзоры">→</button></div></div>
+  <div class="car" tabindex="0" aria-label="Обзоры"><a class="rev" href="https://www.youtube.com/watch?v=IenV-vIzVx8" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-22.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">KOLBIN REVIEW</b><span class="aud"><span dir="ltr">53.9K</span> подписчиков</span><em dir="ltr">Deeper Connect Mini</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="ru">Русский</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=uKJmbCw8LNk" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-23.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">H2TechVideos</b><span class="aud"><span dir="ltr">406K</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=guJrH2spLfk" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-26.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">watermelon․png</b><span class="aud"><span dir="ltr">10.8K</span> подписчиков</span><em dir="ltr">Deeper Connect Air, Pico, Mini</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="ru">Русский</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=tY4jX4mhXeg" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-25.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">TechnoReviews</b><span class="aud"><span dir="ltr">308K</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="es">Español</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=8WYzMq--Kx0" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-28.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">STNVIDNOYE</b><span class="aud"><span dir="ltr">637</span> подписчиков</span><em dir="ltr">Deeper Connect Mini</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="ru">Русский</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=0O-NA6Ev-_k" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-27.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Full Value Dan</b><span class="aud"><span dir="ltr">225K</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=J-aSuNYmTlk" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-11.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Unbox Therapy</b><span class="aud"><span dir="ltr">25.7M</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=jxIFhe7sZa0" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-12.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Geekanoids</b><span class="aud"><span dir="ltr">168K</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=HVrQt6t99ps" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-13.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">CodeWithHarry</b><span class="aud"><span dir="ltr">10M</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="hi">हिन्दी</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=ywaMjfiAv1A" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-14.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Jx - Unboxing &amp; High-Tech</b><span class="aud"><span dir="ltr">140K</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="fr">Français</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=KCM2L8GXAmM" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-15.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">VideoWaliSarkar</b><span class="aud"><span dir="ltr">3.04M</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="hi">हिन्दी</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=uID4rlKCCLM" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-16.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">GizChina Italia</b><span class="aud"><span dir="ltr">139K</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="it">Italiano</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=Y0tr1eZvGeg" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-17.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Jon Rettinger</b><span class="aud"><span dir="ltr">1.66M</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=U0rx8TUQuK4" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-18.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Hardware Sugar</b><span class="aud"><span dir="ltr">132K</span> подписчиков</span><em dir="ltr">Deeper Connect Mini</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=MuI5dg-0ukA" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-19.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">EXCESSORIZE ME.</b><span class="aud"><span dir="ltr">1.62M</span> подписчиков</span><em dir="ltr">Deeper Connect</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=NT83f7Nzhmg" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-20.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">CYBERWOX</b><span class="aud"><span dir="ltr">62.1K</span> подписчиков</span><em dir="ltr">Deeper Connect Air</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="en">English</span></small></div></a><a class="rev" href="https://www.youtube.com/watch?v=FfalKaZi59E" target="_blank" rel="noopener"><div class="th"><img src="download-v8/images/img-21.webp" alt="" width="480" height="270" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">Mazthertutoriales</b><span class="aud"><span dir="ltr">594K</span> подписчиков</span><em dir="ltr">Deeper Connect Pico</em><small><span dir="ltr">YouTube</span> · Обзор устройства · <span lang="es">Español</span></small></div></a><a class="rev" href="https://www.instagram.com/reel/DZpB3oQhScy/" target="_blank" rel="noopener"><div class="th dev"><img src="download-v8/images/img-24.webp" alt="" width="360" height="360" loading="lazy" decoding="async"></div><div class="tx"><b dir="ltr">PI BOY (@core.piboy)</b><span class="aud"><span dir="ltr">46K</span> подписчиков</span><em dir="ltr">Deeper Connect Mini</em><small><span dir="ltr">Instagram</span> · Обзор устройства · <span lang="en">English</span></small></div></a></div>
+  <p class="revcta"><a class="ghost big" href="https://shop.deeper.network/" target="_blank" rel="noopener" data-shop="reviews">Смотреть устройства Deeper Connect ↗</a></p>
+</div></section>
+
+<section id="pricing"><div class="wrap">
+  <div class="head"><p class="kicker">Сначала попробуйте. Потом решайте.</p><h2>Цены на приложение DPN</h2></div>
+  <div class="prices">
+    <div class="price best"><span class="badge">Начните здесь</span><p class="lab">Пробный период</p><b>0 ₽</b><p>7 дней бесплатно по коду 7NNAREAK. Карта не нужна.</p><div class="sp"></div><a class="btn" href="#downloads" data-place="pricing">Скачать DPN</a></div>
+    <div class="price"><p class="lab">Месяц</p><b>329 ₽<small>в месяц</small></b><p>До 5 устройств на один аккаунт.</p></div>
+    <div class="price"><p class="lab">Год</p><b>3 190 ₽<small>в год</small></b><p>Около 265,83 ₽ в месяц.</p></div>
+  </div>
+  <ul class="ticks row"><li>Полный возврат в течение 14 дней за разовую покупку в нашем магазине</li><li>Разовая покупка без автопродления или подписка с продлением, которую можно отменить в любой момент</li></ul>
+  <p class="pnote">Подписку можно оформить в приложении и в <a href="https://shop.deeper.network/products/dpn-app-subscription" target="_blank" rel="noopener">нашем магазине</a>. Начните с бесплатного кода и платите, только если решите продолжить.</p>
+  <p class="pnote s">Возврат: за разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней после оплаты. Подписки с автопродлением рассматриваются индивидуально. Условия могут отличаться в зависимости от платформы.</p>
+</div></section>
+
+<section class="band l" id="privacy"><div class="wrap every">
+  <div><p class="kicker">Приватность</p><h2>Приватность простыми словами</h2>
+    <ul class="t"><li>Наша политика конфиденциальности следует принципу минимизации данных.</li><li>Журналы работы приложения отправляются, только когда вы обращаетесь за помощью и сами решаете их отправить.</li><li>Раздел о конфиденциальности в App Store: данные не связаны с вами.</li><li>Раздел «Безопасность данных» в Google Play: данные не передаются третьим лицам.</li><li>Выбранные приложения используют зашифрованные туннели.</li></ul>
+    <a class="more" href="https://dpn.deeper.network/privacy-policy">Читать политику конфиденциальности (на английском) →</a></div>
+  <div><p class="kicker">Защита на каждый день</p><h2 class="h2s">Для реальных сетей и реальных приложений</h2>
+    <ul class="t"><li>Используйте DPN в Wi-Fi отеля, в публичных сетях Wi-Fi, в мобильной сети и дома.</li><li>Стриминг, мессенджеры и местные приложения продолжают работать благодаря умной маршрутизации.</li><li>Зашифрованные туннели для приватности — без одного маршрута на все приложения.</li></ul>
+    <div class="maker"><h3>Создатели Deeper Connect</h3><p>DPN переносит опыт Deeper Network в области приватной маршрутизации и фильтрации с отдельных устройств в самостоятельное приложение.</p></div></div>
+</div></section>
+
+<section id="trust"><div class="wrap">
+  <div class="head"><p class="kicker">Создатели Deeper Connect · С 2018 года</p><h2>$7,6 млн собрано в трёх краудфандинговых кампаниях</h2><p class="lead">Устройства Deeper Connect Pico, Mini и Air от создателей DPN профинансировали тысячи человек.</p></div>
+  <div class="fund"><div><b dir="ltr">$3,737,442</b><span>12 254 участника</span><em dir="ltr">Deeper Connect Pico</em></div><div><b dir="ltr">$2,721,084</b><span>8 500 участников</span><em dir="ltr">Deeper Connect Mini</em></div><div><b dir="ltr">$1,146,527</b><span>5 848 участников</span><em dir="ltr">Deeper Connect Air</em></div></div>
+  <h3 class="sub">Награды</h3>
+  <div class="awards"><img src="download-v8/images/img-29.webp" alt="1st for Future Tech Startup, Stanford-Harvard-MIT 2022" width="620" height="352" loading="lazy" decoding="async"><img src="download-v8/images/img-30.webp" alt="2nd, TEAMZ Web 3 / AI Summit, Tokyo, Japan" width="620" height="352" loading="lazy" decoding="async"><img src="download-v8/images/img-31.webp" alt="Innovation Prize, CES, Consumer Technology Association 2020" width="620" height="352" loading="lazy" decoding="async"><img src="download-v8/images/img-32.webp" alt="Winner, Consensus 2022 by CoinDesk, Extreme Tech Challenge pitch fest" width="620" height="352" loading="lazy" decoding="async"></div>
+</div></section>
+
+<section id="glance"><div class="wrap">
+  <div class="head"><p class="kicker">Коротко</p><h2>DPN в двух словах</h2></div>
+  <dl class="glance"><div><dt>Что это</dt><dd>DPN расшифровывается как Decentralized Private Network. Это децентрализованное VPN-приложение от Deeper Network, которое подключается через домашние (резидентные) IP. Полное название в магазинах приложений — «DPN: Beyond VPN».</dd></div><div><dt>Платформы</dt><dd>Windows, macOS, Android, iPhone и iPad (iOS 17.4 или новее), Linux.</dd></div><div><dt>Цена</dt><dd>329 ₽ в месяц или 3 190 ₽ в год. За разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней.</dd></div><div><dt>Пробный период</dt><dd>7 дней бесплатно по коду 7NNAREAK. Карта не нужна.</dd></div><div><dt>Устройства</dt><dd>До 5 одновременно на одном аккаунте, трафик без ограничений.</dd></div><div><dt>Сеть</dt><dd>Узлы в 150+ странах.</dd></div><div><dt>Главные функции</dt><dd>Домашние IP, умная маршрутизация по приложениям с тремя режимами, многоузловые туннели, фильтрация рекламы, трекеров и известных вредоносных сайтов на уровне сети.</dd></div><div><dt>Кто делает</dt><dd>Deeper Network — создатели устройств Deeper Connect.</dd></div></dl>
+</div></section>
+
+<section class="band" id="faq"><div class="wrap faq">
+  <div><p class="kicker">Вопросы</p><h2>Вопросы о скачивании DPN</h2>
+    <div class="guides">
+      <a class="guide" href="https://shop.deeper.network/blogs/tutorials/what-is-dpn-app-features-use-cases-faqs" target="_blank" rel="noopener"><b>Что такое DPN APP?</b><span>Чем DPN APP отличается от обычных VPN: домашние IP, умная маршрутизация и децентрализованная сеть. (на английском)</span></a>
+      <a class="guide" href="https://shop.deeper.network/blogs/tutorials/dpn-app-guide-2026-residential-ip-smart-routing-ad-blocking-more" target="_blank" rel="noopener"><b>Руководство по DPN APP</b><span>Начало работы с DPN APP: основные функции, настройка и сценарии на каждый день. (на английском)</span></a>
+    </div>
+    <a class="more" href="https://dpn.deeper.network/faq">Смотреть все вопросы о DPN (на английском) →</a>
+    <div class="support"><h3>Остались вопросы?</h3><p>Напишите нам — поможем с установкой.</p><div class="sup"><a class="ghost" href="https://vk.cc/d2nvkB" target="_blank" rel="noopener">VK ↗</a><a class="ghost" href="https://t.me/DPNVPN2" target="_blank" rel="noopener">Telegram ↗</a><!--email_off--><a class="mail" href="mailto:support@deeper.network" dir="ltr">support@deeper.network</a><!--/email_off--></div></div></div>
+  <div><details open><summary><span>Что такое DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>DPN расшифровывается как Decentralized Private Network. Это VPN-приложение от Deeper Network для Windows, Mac, Android, iPhone и Linux. Оно подключается через домашние (резидентные) IP — адреса настоящих домашних интернет-подключений — с узлами в 150+ странах, даёт каждому приложению свой маршрут и фильтрует рекламу, трекеры и известные вредоносные сайты на уровне сети.</p></div></details><details><summary><span>Чем DPN отличается от VPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>DPN делает то, чего ждут от VPN: меняет видимый IP-адрес и шифрует трафик. Отличие — в сети: домашние IP в децентрализованной сети, а не серверы дата-центров. Кроме того, DPN даёт каждому приложению свой маршрут, поэтому местные приложения могут работать напрямую.</p></div></details><details><summary><span>Чем помогает домашний IP?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Сайты видят не только страну, но и тип адреса, и адреса дата-центров часто распознаются. Домашний (резидентный) IP выглядит как обычное домашнее подключение, а это обычно значит меньше капч и дополнительных проверок. Полностью убрать такие проверки не может ни один IP.</p></div></details><details><summary><span>Есть ли бесплатный пробный период?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Да. Введите код активации 7NNAREAK в приложении DPN и получите 7 дней бесплатно. Карта не нужна. Возврат — отдельный вопрос: за разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней после оплаты.</p></div></details><details><summary><span>Что будет после пробного периода?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Пробный код не требует карты, поэтому пробный период просто заканчивается. Если захотите продолжить, выберите подписку на месяц или на год в приложении или в нашем магазине. За разовую покупку в нашем магазине можно вернуть всю сумму в течение 14 дней.</p></div></details><details><summary><span>Сколько стоит приложение DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Приложение DPN стоит 329 ₽ в месяц или 3 190 ₽ в год — после 7 бесплатных дней по коду 7NNAREAK.</p></div></details><details><summary><span>На скольких устройствах можно использовать DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Один аккаунт DPN работает на нескольких устройствах, до 5 одновременно: Android, Windows, macOS, Linux, iPhone и iPad.</p></div></details><details><summary><span>Работают ли банковские и местные приложения при включённом DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Да. В режиме Smart Route местные приложения идут напрямую на обычной скорости, а выбранные вами — через DPN. Не нужно выключать DPN, чтобы открыть банк или приложение доставки.</p></div></details><details><summary><span>Какие есть три режима маршрутизации?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Smart Route даёт каждому поддерживаемому приложению свой маршрут, а остальной трафик идёт напрямую. Full Route отправляет весь трафик через одну страну. Direct Route работает без туннеля, но фильтр остаётся включённым.</p></div></details><details><summary><span>Нужно ли устройство Deeper Connect, чтобы пользоваться DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Нет. Приложение DPN работает само по себе. Устройство Deeper Connect защищает все устройства в домашней сети, и приложение работает вместе с ним.</p></div></details><details><summary><span>Чем приложение DPN отличается от устройства Deeper Connect?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Приложение DPN защищает телефон или компьютер, на котором оно установлено, и оплачивается по подписке — на месяц или на год. Устройство Deeper Connect защищает все устройства в домашней сети; это разовая покупка без ежемесячной подписки. Приложение DPN работает вместе с Deeper Connect.</p></div></details><details><summary><span>Куда ввести код активации DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Откройте приложение DPN: Настройки → Центр пользователя → Применить код активации. Введите 7NNAREAK и получите 7 дней бесплатно. Путь одинаков на Windows, Mac, Android, iPhone и Linux.</p></div></details><details><summary><span>Как скачать приложение DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Скачайте DPN с этой страницы: Windows (установщик .exe), Mac (Apple Silicon или Intel), Linux (.deb) и Android (Google Play или файл APK). Для iPhone и iPad установите DPN из App Store или воспользуйтесь версией в TestFlight, если приложения нет в вашем регионе App Store.</p></div></details><details><summary><span>Безопасно ли скачивать DPN с этой страницы?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Да. Файлы на этой странице — официальные сборки, опубликованные Deeper Network. Кроме того, в каждом релизе в репозитории <span class="nw" dir="ltr">DeeperNetwork/dpn-app</span> на GitHub указана контрольная сумма SHA-256 для каждого файла. Версия для iPhone и iPad находится в App Store.</p></div></details><details><summary><span>Какие данные собирает DPN?</span><i aria-hidden="true"></i></summary><div class="ans"><p>Наша политика конфиденциальности следует принципу минимизации данных. Журналы работы приложения отправляются, только когда вы обращаетесь за помощью и сами решаете их отправить. В разделе о конфиденциальности в App Store указано, что данные DPN не связаны с вами. Ссылка на полный текст политики — внизу этой страницы.</p></div></details><details><summary><span>Почему VPN остаётся подключённым после смахивания DPN на iOS?</span><i aria-hidden="true"></i></summary><div class="ans"><p>В iOS VPN-туннель DPN работает через Network Extension отдельно от интерфейса приложения DPN. Apple описывает поставщиков пакетных туннелей как расширения приложений и отмечает, что приложение, содержащее расширение, может быть не запущено, пока работает само расширение. Поэтому смахивание DPN после того, как приложение уже перешло в фоновый режим, может закрыть интерфейс, не разрывая активный VPN-туннель. Для отключения откройте DPN, чтобы приложение было активно на переднем плане. Затем откройте переключатель приложений и смахните DPN вверх, чтобы закрыть его, либо нажмите «Отключить» в DPN.</p><p class="docs">Документация Apple: <a href="https://developer.apple.com/documentation/networkextension/nepackettunnelprovider" target="_blank" rel="noopener">NEPacketTunnelProvider</a> · <a href="https://developer.apple.com/library/archive/documentation/General/Conceptual/ExtensibilityPG/ExtensionOverview" target="_blank" rel="noopener">App Extension life cycle</a></p></div></details></div>
+</div></section>
+
+<section id="feedback"><div class="wrap"><div class="fb"><div><p class="kicker">Обратная связь</p><h2 class="h2s">Помогите улучшить DPN</h2><p>Начните с 7 дней бесплатно. Вступите в группу и поделитесь содержательной обратной связью: подарим ещё 30 дней. За ценные предложения и активное участие в улучшении приложения: до года бесплатного доступа. Отзывы о проблемах тоже важны.</p></div><a class="btn" href="https://t.me/DPNVPN2" target="_blank" rel="noopener">Присоединиться ↗</a></div></div></section>
+<section class="final" id="reseller"><div class="wrap"><div class="box">
+  <div class="l"><h2>Попробуйте DPN 7 дней бесплатно</h2><p>Скачайте приложение, введите код и подключитесь. Карта не нужна.</p>
+    <a class="btn" href="#downloads" data-place="final">Скачать DPN</a><p class="codeline">Код: 7 дней бесплатно · <b dir="ltr">7NNAREAK</b></p></div>
+  <div class="r"><h3>Продавайте DPN в своём регионе</h3><p>Цифровые лицензии: без склада и доставки. Покупайте по партнёрской цене, продавайте в розницу.</p><a href="https://dpn.deeper.network/pages/dpn-app-cooperation-information" target="_blank" rel="noopener">Стать реселлером →</a></div>
+</div></div></section>
+</main>
+<dialog class="image-viewer" aria-label="Просмотр скриншота">
+  <form method="dialog"><button class="ghost" aria-label="Закрыть изображение">Закрыть ✕</button></form>
+  <img alt="">
+</dialog>
+
+<footer><div class="wrap">
+  <div><a class="brand" href="../"><img src="download-v8/images/img-01.webp" alt="" width="34" height="34">Deeper Network</a><p>Официальные файлы Deeper Network. До 5 устройств на один аккаунт.</p></div>
+  <div><h4>Продукт</h4><a href="https://dpn.deeper.network/how-dpn-works">Как работает DPN</a><a href="https://dpn.deeper.network/faq">Все вопросы о DPN</a><a href="https://shop.deeper.network/" target="_blank" rel="noopener" data-shop="footer">Устройства Deeper Connect</a><a href="https://dpn.deeper.network/pages/dpn-app-cooperation-information">Стать реселлером</a><a href="https://www.deeper.network/" target="_blank" rel="noopener" dir="ltr">deeper.network</a></div>
+  <div><h4>Документы</h4><a href="https://dpn.deeper.network/privacy-policy">Политика конфиденциальности</a><a href="https://dpn.deeper.network/terms-of-use">Условия использования</a></div>
+  <div class="flang"><h4>Выберите язык</h4><p><a href="../?lang=en" hreflang="en" lang="en" data-lang="en" data-preference="en-US">English</a><a href="https://dpn.deeper.network/es/download?lang=es" hreflang="es" lang="es" data-lang="es" data-preference="es-ES">Español</a><a href="https://dpn.deeper.network/de/download?lang=de" hreflang="de" lang="de" data-lang="de" data-preference="de-DE">Deutsch</a><a href="https://dpn.deeper.network/fr/download?lang=fr" hreflang="fr" lang="fr" data-lang="fr" data-preference="fr-FR">Français</a><a href="https://dpn.deeper.network/pt/download?lang=pt" hreflang="pt" lang="pt" data-lang="pt" data-preference="pt-PT">Português</a><a href="./?lang=ru" hreflang="ru" lang="ru" data-lang="ru" data-preference="ru-RU" aria-current="true">Русский</a><a href="https://dpn.deeper.network/ar/download?lang=ar" hreflang="ar" lang="ar" data-lang="ar" data-preference="ar-SA">العربية</a><a href="https://dpn.deeper.network/fa/download?lang=fa" hreflang="fa" lang="fa" data-lang="fa" data-preference="fa-IR">فارسی</a><a href="https://dpn.deeper.network/hi/download?lang=hi" hreflang="hi" lang="hi" data-lang="hi" data-preference="hi-IN">हिन्दी</a><a href="https://dpn.deeper.network/zh/download?lang=zh" hreflang="zh-Hans" lang="zh-Hans" data-lang="zh" data-preference="zh-CN">简体中文</a><a href="https://dpn.deeper.network/zh-tw/download?lang=zh-tw" hreflang="zh-Hant" lang="zh-Hant" data-lang="zh-tw" data-preference="zh-TW">繁體中文</a><a href="https://dpn.deeper.network/ja/download?lang=ja" hreflang="ja" lang="ja" data-lang="ja" data-preference="ja-JP">日本語</a><a href="https://dpn.deeper.network/ko/download?lang=ko" hreflang="ko" lang="ko" data-lang="ko" data-preference="ko-KR">한국어</a></p></div>
+  <p class="copy2">Copyright © Deeper Network 2026. Все права защищены.</p>
+</div></footer>
+<div class="bar"><div class="c">Код<b dir="ltr">7NNAREAK</b></div><a class="btn" href="#downloads" data-place="bar">Скачать DPN</a></div>
+
+<script defer src="download-v8/page.js"></script>
 </body>
 </html>
-

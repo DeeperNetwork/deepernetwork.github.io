@@ -8,10 +8,12 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 from concurrent.futures import ThreadPoolExecutor
-from html import escape
+from html import escape, unescape
+from http.client import HTTPException
 from pathlib import Path
-from urllib.parse import quote
+from urllib.parse import quote, urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,7 +22,10 @@ OFFICIAL = "https://downloads.deeper.network/DPN/release/"
 MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
-VERSION = re.compile(r'(<strong data-version="([\w-]+)">)[^<]*(</strong>)')
+VERSION = re.compile(r'(<em dir="ltr" data-version="([\w-]+)">)[^<]*(</em>)')
+LABEL = re.compile(r'(<span data-label="([\w-]+)">)[^<]*(</span>)')
+ANDROID_PRIMARY = re.compile(r'\bdata-download="android-primary"\s+href="([^"]+)"')
+YANDEX_SHARE = re.compile(r"https://(?:disk\.(?:360\.)?yandex\.(?:com|ru)|yadi\.sk)/[di]/[A-Za-z0-9_-]+/?")
 
 
 def published_downloads(release, raw):
@@ -63,7 +68,7 @@ def published_downloads(release, raw):
             raise ValueError(f"Published size or digest mismatch for {name}")
         downloads[key] = {
             "github": f"https://github.com/{REPOSITORY}/releases/download/{tag}/{quote(name, safe='')}",
-            "official": asset["url"], "version": version, "size": asset["size"],
+            "official": asset["url"], "version": version, "size": asset["size"], "sha256": asset["sha256"],
         }
     if downloads.keys() != FORMATS.keys():
         raise ValueError(f"Missing platform installers: {sorted(FORMATS.keys() - downloads.keys())}")
@@ -85,12 +90,44 @@ def replace_markers(html, pattern, values):
     return result
 
 
-def render(html, downloads, russian):
+def verified_yandex_apk(share_url, android):
+    if not share_url or share_url.startswith(OFFICIAL):
+        return None
+    share_url = re.split(r"[?#]", share_url.strip(), maxsplit=1)[0]
+    if YANDEX_SHARE.fullmatch(share_url):
+        query = urlencode({"public_key": share_url, "fields": "type,name,size,sha256,file"})
+        request = Request(f"https://cloud-api.yandex.net/v1/disk/public/resources?{query}",
+                          headers={"User-Agent": "DPN-Pages-build"})
+        try:
+            with urlopen(request, timeout=20) as response:
+                metadata = json.load(response)
+            if (isinstance(metadata, dict) and metadata.get("type") == "file" and metadata.get("file")
+                    and str(metadata.get("name", "")).lower().endswith(".apk")
+                    and metadata.get("size") == android["size"] and metadata.get("sha256") == android["sha256"]):
+                return share_url
+        except (OSError, HTTPException, ValueError) as error:
+            print(f"Yandex Disk lookup failed: {error}", file=sys.stderr)
+    print("No matching public APK on Yandex Disk. Using the official download.", file=sys.stderr)
+    return None
+
+
+def render(html, downloads, russian, android_share=None):
     links = {key: a["github"] for key, a in downloads.items()}
     versions = {}
     if russian:
-        links["android-official"] = downloads["android"]["official"]
-        versions = {key: f'{FORMATS[key]} · {a["version"]}' for key, a in downloads.items()}
+        links.update({key + "-official": a["official"] for key, a in downloads.items()})
+        links["android-primary"] = android_share or links["android-official"]
+        html = replace_markers(html, LABEL, {"android": "APK · Яндекс Диск" if android_share else "Скачать APK"})
+        # The reference cards show the three-part app version and decimal megabytes.
+        short = {key: ".".join(a["version"].split("+")[0].split(".")[:3]) for key, a in downloads.items()}
+        for key in ("windows", "linux", "android"):
+            size_mb = max(1, round(downloads[key]["size"] / 1_000_000))
+            ext = "APK" if key == "android" else "." + FORMATS[key].lower()
+            versions[key] = f"{short[key]} · {ext} · {size_mb} МБ"
+        mac = short["mac_arm"]
+        if mac != short["mac_intel"]:
+            mac = f'Apple Silicon {mac} / Intel {short["mac_intel"]}'
+        versions["mac"] = f"{mac} · .dmg"
     return replace_markers(replace_markers(html, HREF, links), VERSION, versions)
 
 
@@ -117,8 +154,7 @@ def main():
     manifest_url = next(a["browser_download_url"] for a in release["assets"] if a["name"] == "download-manifest.json")
     with urlopen(manifest_url, timeout=30) as response:
         downloads = published_downloads(release, response.read())
-    urls = {a["github"]: a["size"] for a in downloads.values()}
-    urls[downloads["android"]["official"]] = downloads["android"]["size"]
+    urls = {a[source]: a["size"] for a in downloads.values() for source in ("github", "official")}
     with ThreadPoolExecutor(max_workers=len(urls)) as workers:
         list(workers.map(probe, urls.items()))
 
@@ -128,7 +164,14 @@ def main():
     shutil.copyfile(ROOT / ".nojekyll", output / ".nojekyll")
     revision = os.environ.get("GITHUB_SHA", "")
     for name in ("index.html", "ru/index.html"):
-        html = render((ROOT / name).read_bytes().decode(), downloads, russian=name.startswith("ru/"))
+        template = (ROOT / name).read_bytes().decode()
+        russian = name.startswith("ru/")
+        share = None
+        if russian:
+            primary = ANDROID_PRIMARY.search(template)
+            configured = os.environ.get("RU_ANDROID_YANDEX_DISK_URL") or (unescape(primary[1]) if primary else "")
+            share = verified_yandex_apk(configured, downloads["android"])
+        html = render(template, downloads, russian, share)
         if revision:
             html += f"\n<!-- Site revision {revision} -->\n"
         (output / name).write_bytes(html.encode())
