@@ -23,7 +23,7 @@ MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
 VERSION = re.compile(r'(<em dir="ltr" data-version="([\w-]+)">)[^<]*(</em>)')
-YANDEX_BACKUP = re.compile(r'<p>\s*<a data-download="android-yandex"\s+href="([^"]+)"[^>]*>[^<]+</a>\s*</p>')
+YANDEX_CONFIG = re.compile(r'data-yandex-share="([^"]*)"\s+data-yandex-sha256="[^"]*"')
 YANDEX_SHARE = re.compile(r"https://(?:disk\.(?:360\.)?yandex\.(?:com|ru)|yadi\.sk)/[di]/[A-Za-z0-9_-]+/?")
 
 
@@ -106,7 +106,7 @@ def verified_yandex_apk(share_url, android):
                 return share_url
         except (OSError, HTTPException, ValueError) as error:
             print(f"Yandex Disk lookup failed: {error}", file=sys.stderr)
-    print("No matching public APK on Yandex Disk. Skipping the backup link.", file=sys.stderr)
+    print("No matching public APK on Yandex Disk. Using GitHub Releases.", file=sys.stderr)
     return None
 
 
@@ -115,10 +115,14 @@ def render(html, downloads, russian, android_share=None):
     versions = {}
     if russian:
         links.update({key + "-official": a["official"] for key, a in downloads.items()})
-        if android_share:
-            links["android-yandex"] = android_share
-        else:
-            html = YANDEX_BACKUP.sub("", html)
+        android = downloads["android"]
+        links["android-fallback"] = android["github"]
+        share = escape(android_share or "", quote=True)
+        digest = android["sha256"] if android_share else ""
+        config = f'data-yandex-share="{share}" data-yandex-sha256="{digest}"'
+        html, count = YANDEX_CONFIG.subn(lambda _: config, html)
+        if count != 1:
+            raise ValueError("Expected one Yandex Disk configuration on the Russian Android button")
         # The reference cards show the three-part app version and decimal megabytes.
         short = {key: ".".join(a["version"].split("+")[0].split(".")[:3]) for key, a in downloads.items()}
         for key in ("windows", "linux", "android"):
@@ -169,8 +173,8 @@ def main():
         russian = name.startswith("ru/")
         share = None
         if russian:
-            backup = YANDEX_BACKUP.search(template)
-            configured = os.environ.get("RU_ANDROID_YANDEX_DISK_URL") or (unescape(backup[1]) if backup else "")
+            mirror = YANDEX_CONFIG.search(template)
+            configured = os.environ.get("RU_ANDROID_YANDEX_DISK_URL") or (unescape(mirror[1]) if mirror else "")
             share = verified_yandex_apk(configured, downloads["android"])
         html = render(template, downloads, russian, share)
         if revision:
