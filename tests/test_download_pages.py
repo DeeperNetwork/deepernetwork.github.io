@@ -42,8 +42,8 @@ class DownloadPagesTests(unittest.TestCase):
                 if russian:
                     self.assertIn(f'data-download="{key}-official" href="{asset["official"]}"', new)
             if russian:
-                self.assertIn(f'data-download="android-primary" href="{downloads["android"]["official"]}"', new)
-                self.assertIn('data-label="android">Скачать APK</span>', new)
+                self.assertIn(f'href="{downloads["android"]["official"]}">Скачать APK</a>', new)
+                self.assertNotIn('data-download="android-yandex"', new)
                 self.assertIn('data-version="android">5.1.4 · APK · 1 МБ</em>', new)
                 self.assertIn('data-version="windows">5.1.0 · .exe · 1 МБ</em>', new)
                 self.assertIn('data-version="mac">Apple Silicon 5.1.1 / Intel 5.1.2 · .dmg</em>', new)
@@ -62,9 +62,11 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertEqual(verified_yandex_apk(share + "?utm_source=share", android), share)
         ru = (ROOT / "ru/index.html").read_text()
         page = render(ru, downloads, True, share)
-        self.assertIn(f'data-download="android-primary" href="{share}"', page)
-        self.assertIn('data-label="android">APK · Яндекс Диск</span>', page)
-        self.assertIn(f'data-download="android-official" href="{android["official"]}"', page)
+        cards, backups = page.split('<details class="more-dl">', 1)
+        self.assertIn(f'data-platform="android-apk" data-download="android-official" '
+                      f'href="{android["official"]}">Скачать APK</a>', cards)
+        self.assertNotIn(share, cards)
+        self.assertIn(f'data-download="android-yandex" href="{share}"', backups)
         self.assertIn(f'data-download="android" href="{android["github"]}"', page)
         self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
         self.assertNotIn(share, render(page, downloads, True))
@@ -78,7 +80,7 @@ class DownloadPagesTests(unittest.TestCase):
         with patch("scripts.build_download_pages.urlopen") as request:
             self.assertIsNone(verified_yandex_apk("https://yandex.com/", android))
             request.assert_not_called()
-        self.assertIn("Using the official download", log.getvalue())
+        self.assertIn("Skipping the backup link", log.getvalue())
 
     def test_missing_or_duplicate_markers_fail(self):
         downloads = published_downloads(*fixture())
