@@ -42,8 +42,9 @@ class DownloadPagesTests(unittest.TestCase):
                 if russian:
                     self.assertIn(f'data-download="{key}-official" href="{asset["official"]}"', new)
             if russian:
-                self.assertIn(f'href="{downloads["android"]["official"]}">Скачать APK</a>', new)
-                self.assertNotIn('data-download="android-yandex"', new)
+                self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
+                self.assertIn('data-yandex-share="" data-yandex-sha256=""', new)
+                self.assertIn(f'data-download="android-fallback" href="{downloads["android"]["github"]}"', new)
                 self.assertIn('data-version="android">5.1.4 · APK · 1 МБ</em>', new)
                 self.assertIn('data-version="windows">5.1.0 · .exe · 1 МБ</em>', new)
                 self.assertIn('data-version="mac">Apple Silicon 5.1.1 / Intel 5.1.2 · .dmg</em>', new)
@@ -63,13 +64,17 @@ class DownloadPagesTests(unittest.TestCase):
         ru = (ROOT / "ru/index.html").read_text()
         page = render(ru, downloads, True, share)
         cards, backups = page.split('<details class="more-dl">', 1)
-        self.assertIn(f'data-platform="android-apk" data-download="android-official" '
-                      f'href="{android["official"]}">Скачать APK</a>', cards)
-        self.assertNotIn(share, cards)
-        self.assertIn(f'data-download="android-yandex" href="{share}"', backups)
-        self.assertIn(f'data-download="android" href="{android["github"]}"', page)
+        self.assertIn(f'data-platform="android-apk" data-download="android-fallback" '
+                      f'href="{android["github"]}">Скачать APK</a>', cards)
+        self.assertIn(f'data-yandex-share="{share}" data-yandex-sha256="{android["sha256"]}" '
+                      'data-platform="android-apk"', cards)
+        self.assertNotIn(share, backups)
+        self.assertIn(f'data-download="android" href="{android["github"]}"', backups)
+        self.assertIn(f'data-download="android-official" href="{android["official"]}"', backups)
         self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
-        self.assertNotIn(share, render(page, downloads, True))
+        without_mirror = render(page, downloads, True)
+        self.assertNotIn(share, without_mirror)
+        self.assertEqual(page, render(without_mirror, downloads, True, share))
 
         for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"file": ""}):
             response = io.BytesIO(json.dumps({**metadata, **change}).encode())
@@ -80,7 +85,7 @@ class DownloadPagesTests(unittest.TestCase):
         with patch("scripts.build_download_pages.urlopen") as request:
             self.assertIsNone(verified_yandex_apk("https://yandex.com/", android))
             request.assert_not_called()
-        self.assertIn("Skipping the backup link", log.getvalue())
+        self.assertIn("Using GitHub Releases", log.getvalue())
 
     def test_missing_or_duplicate_markers_fail(self):
         downloads = published_downloads(*fixture())
@@ -89,6 +94,9 @@ class DownloadPagesTests(unittest.TestCase):
             render(en.replace('data-download="linux"', 'data-download="windows"'), downloads, False)
         with self.assertRaises(ValueError):
             render(en.replace('data-download="linux"', 'data-unmanaged="linux"'), downloads, False)
+        ru = (ROOT / "ru/index.html").read_text()
+        with self.assertRaises(ValueError):
+            render(ru.replace("data-yandex-share=", "data-unused-share="), downloads, True)
 
     def test_incomplete_or_corrupted_release_is_rejected(self):
         for kind in ("missing", "digest", "manifest", "draft"):

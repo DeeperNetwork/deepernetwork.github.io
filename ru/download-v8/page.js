@@ -17,6 +17,46 @@ if (card) {
   card.parentElement.prepend(card);
 }
 
+const apk = document.querySelector("a[data-yandex-share]");
+if (apk?.dataset.yandexShare && window.fetch && window.AbortController) {
+  const metadata = new URL("https://cloud-api.yandex.net/v1/disk/public/resources");
+  metadata.searchParams.set("public_key", apk.dataset.yandexShare);
+  metadata.searchParams.set("fields", "file,sha256");
+  const label = apk.textContent;
+  apk.addEventListener("click", async event => {
+    if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (apk.getAttribute("aria-busy") === "true") return;
+    apk.setAttribute("aria-busy", "true");
+    apk.textContent = "Получаем ссылку…";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 6000);
+    let destination = apk.href;
+    try {
+      const response = await fetch(metadata, { signal: controller.signal, credentials: "omit", cache: "no-store" });
+      if (response.ok) {
+        const file = await response.json();
+        if (file.sha256 === apk.dataset.yandexSha256 && /^https:\/\/(?:[a-z0-9-]+\.)+yandex\.(?:ru|net|com)\//i.test(file.file)) {
+          destination = file.file;
+        }
+      }
+    } catch {
+      // Keep the GitHub release URL if the Disk lookup fails.
+    } finally {
+      clearTimeout(timeout);
+      apk.removeAttribute("aria-busy");
+      apk.textContent = label;
+    }
+    const download = document.createElement("a");
+    download.href = destination;
+    // Yandex Disk rejects external referrers on its public file URLs.
+    download.referrerPolicy = "no-referrer";
+    document.body.append(download);
+    download.click();
+    download.remove();
+  });
+}
+
 const search = new URLSearchParams(location.search);
 const code = (search.get("registrationCode") || search.get("code") || search.get("referer") || "").trim().slice(0, 100);
 if (code) {

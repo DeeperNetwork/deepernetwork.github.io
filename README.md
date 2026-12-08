@@ -6,7 +6,7 @@ The [Russian page](https://deepernetwork.github.io/ru/) uses the [official Russi
 
 Pull requests build a `dpn-download-preview` artifact in GitHub Actions. Download and extract it, then open `ru/index.html` to preview the Russian page. Production deploys run on `main`.
 
-The Russian Android button «Скачать APK» downloads the current official APK directly. Under «Другие способы скачать», visitors can also use GitHub or a verified Yandex Disk mirror. The build reads the Yandex Disk share from the checked-in backup link or the `RU_ANDROID_YANDEX_DISK_URL` override. It shows the mirror only when the public file's size and SHA-256 match the current APK release.
+The Russian Android button «Скачать APK» retrieves a fresh download URL from Yandex Disk on each click and starts the APK download. The build checks the public file's size and SHA-256 against the current release, using the share on the button or the `RU_ANDROID_YANDEX_DISK_URL` override. The browser checks the digest Yandex returns with the download URL. If the mirror is missing, the digest changes, the lookup times out, or JavaScript is disabled, the button downloads the same APK from GitHub Releases. «Другие способы скачать» also has a direct GitHub download.
 
 To build into an empty directory locally, use Python 3.9 or later and an authenticated GitHub CLI.
 
