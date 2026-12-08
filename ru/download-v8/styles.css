@@ -431,11 +431,11 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
   background: var(--navy);
 }
 
-.dl[data-os="android"] [data-download="android-primary"] {
+.dl[data-os="android"] [data-platform="android-apk"] {
   background: var(--blue-deep);
   color: white;
 }
-.dl[data-os="android"] [data-download="android-primary"]:hover {
+.dl[data-os="android"] [data-platform="android-apk"]:hover {
   background: #284dbb;
 }
 
