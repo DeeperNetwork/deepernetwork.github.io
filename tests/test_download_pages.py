@@ -39,7 +39,7 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertEqual(new, render(new, downloads, russian=russian))
             for key, asset in downloads.items():
                 self.assertIn(f'data-download="{key}" href="{asset["github"]}"', new)
-                if russian:
+                if russian and key != "android":
                     self.assertIn(f'data-download="{key}-official" href="{asset["official"]}"', new)
             if russian:
                 self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
@@ -70,7 +70,8 @@ class DownloadPagesTests(unittest.TestCase):
                       'data-platform="android-apk"', cards)
         self.assertNotIn(share, backups)
         self.assertIn(f'data-download="android" href="{android["github"]}"', backups)
-        self.assertIn(f'data-download="android-official" href="{android["official"]}"', backups)
+        self.assertNotIn(android["official"], page)
+        self.assertEqual(page.count(android["github"]), 2)
         self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
         without_mirror = render(page, downloads, True)
         self.assertNotIn(share, without_mirror)

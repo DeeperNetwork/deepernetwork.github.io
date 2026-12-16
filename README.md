@@ -6,7 +6,9 @@ The [Russian page](https://deepernetwork.github.io/ru/) uses the [official Russi
 
 Pull requests build a `dpn-download-preview` artifact in GitHub Actions. Download and extract it, then open `ru/index.html` to preview the Russian page. Production deploys run on `main`.
 
-The Russian Android button «Скачать APK» retrieves a fresh download URL from Yandex Disk on each click and starts the APK download. The build checks the public file's size and SHA-256 against the current release, using the share on the button or the `RU_ANDROID_YANDEX_DISK_URL` override. The browser checks the digest Yandex returns with the download URL. If the mirror is missing, the digest changes, the lookup times out, or JavaScript is disabled, the button downloads the same APK from GitHub Releases. «Другие способы скачать» also has a direct GitHub download.
+The Russian «Скачать APK» button and the download shortcuts on Android retrieve a fresh download URL from Yandex Disk on each click. The build checks the public file's size and SHA-256 against the current release, using the share on the button or the `RU_ANDROID_YANDEX_DISK_URL` override. The browser checks the digest Yandex returns with the download URL. If the mirror is missing, the digest changes or the lookup times out, the download falls back to GitHub Releases. With JavaScript disabled, the APK card links directly to GitHub. «Другие способы скачать» also has a direct GitHub download.
+
+On desktop, a locally generated QR code links to the Russian GitHub page with the invitation and registration codes. The encoder is the unmodified `dist/qrcode.js` from `qrcode-generator@2.0.4` under `ru/download-v8/vendor/`. A supplied `?code=` switches the page to the official invitation text. The official site links to `/ru/#video-guide` to open the walkthrough on this page. Official download analytics and code attribution run only on the published GitHub origin.
 
 To build into an empty directory locally, use Python 3.9 or later and an authenticated GitHub CLI.
 
