@@ -114,7 +114,8 @@ def render(html, downloads, russian, android_share=None):
     links = {key: a["github"] for key, a in downloads.items()}
     versions = {}
     if russian:
-        links.update({key + "-official": a["official"] for key, a in downloads.items()})
+        # The Russian APK card uses Yandex Disk, with the GitHub release as its href.
+        links.update({key + "-official": a["official"] for key, a in downloads.items() if key != "android"})
         android = downloads["android"]
         links["android-fallback"] = android["github"]
         share = escape(android_share or "", quote=True)
