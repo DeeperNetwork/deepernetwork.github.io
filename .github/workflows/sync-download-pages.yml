@@ -39,7 +39,7 @@ jobs:
           RU_ANDROID_YANDEX_DISK_URL: ${{ vars.RU_ANDROID_YANDEX_DISK_URL }}
         run: |
           site="$RUNNER_TEMP/site"
-          python3 scripts/build_download_pages.py "$site"
+          python3 scripts/build_download_pages.py "$site" --sourcecraft "$RUNNER_TEMP/sourcecraft"
           english=$(sha256sum "$site/index.html" | cut -d' ' -f1)
           russian=$(sha256sum "$site/ru/index.html" | cut -d' ' -f1)
           deploy=true
@@ -63,6 +63,15 @@ jobs:
         with:
           path: ${{ runner.temp }}/site
           include-hidden-files: true
+      - name: Save the standalone Russian mirror
+        if: github.event_name != 'pull_request'
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: sourcecraft-sites
+          path: ${{ runner.temp }}/sourcecraft
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     needs: build
@@ -96,3 +105,66 @@ jobs:
             sleep 5
           done
           exit 1
+
+  sourcecraft:
+    needs: [build, deploy]
+    # A scheduled check that verified GitHub Pages can also repair a missed mirror update.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.build.result == 'success' &&
+      (needs.deploy.result == 'success' ||
+       (needs.deploy.result == 'skipped' && needs.build.outputs.deploy == 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    environment:
+      name: sourcecraft-sites
+      url: https://dpn--deepernetwork.sourcecraft.site/
+    steps:
+      - name: Download the mirror built with the GitHub release
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: sourcecraft-sites
+      - name: Compare only the files managed by the mirror
+        id: compare
+        run: |
+          test -s site/index.html && test -s .sourcecraft/sites.yaml || exit 1
+          git init --quiet --initial-branch=main
+          git remote add origin https://git@git.sourcecraft.dev/deepernetwork/dpn.git
+          git fetch --depth=1 --no-tags origin main
+          # Keep the downloaded files in the working tree and use the remote tree as the index.
+          git reset --quiet --mixed FETCH_HEAD
+          git add -A -- site .sourcecraft/sites.yaml
+          if git diff --cached --quiet; then
+            echo 'Sourcecraft already matches the Russian page.' >> "$GITHUB_STEP_SUMMARY"
+          else
+            git -c user.name='Deeper Network' -c user.email='noreply@deeper.network' \
+              commit -m "Sync Russian download page from GitHub $GITHUB_SHA"
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Push updated Russian site to Sourcecraft
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          SOURCECRAFT_TOKEN: ${{ secrets.SOURCECRAFT_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
+        run: |
+          : "${SOURCECRAFT_TOKEN:?Missing Sourcecraft environment secret}"
+          git -c credential.helper= -c 'credential.https://git.sourcecraft.dev.helper=!provide() {
+            if test "$1" = get; then printf "password=%s\n" "$SOURCECRAFT_TOKEN"; fi
+          }; provide' push origin HEAD:main
+      - name: Verify both public Sourcecraft URLs
+        run: |
+          for url in https://dpn--deepernetwork.sourcecraft.site/ https://deepernetwork.sourcecraft.site/dpn/; do
+            for attempt in {1..15}; do
+              if curl -fsS --connect-timeout 5 --max-time 12 "$url?sync=$GITHUB_RUN_ID-$attempt" \
+                  -o "$RUNNER_TEMP/remote.html" && cmp -s site/index.html "$RUNNER_TEMP/remote.html"; then
+                echo "Verified $url" >> "$GITHUB_STEP_SUMMARY"
+                break
+              fi
+              if [[ "$attempt" == 15 ]]; then
+                echo "::error::The published page at $url differs from the mirror build."
+                exit 1
+              fi
+              sleep 8
+            done
+          done

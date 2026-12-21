@@ -1,12 +1,17 @@
 import hashlib
 import io
 import json
+import os
 import re
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
-from scripts.build_download_pages import OFFICIAL, REPOSITORY, ROOT, published_downloads, render, verified_yandex_apk
+from scripts.build_download_pages import (
+    OFFICIAL, REPOSITORY, ROOT, main, published_downloads, render, verified_yandex_apk, write_sourcecraft_site,
+)
 
 
 def fixture():
@@ -31,6 +36,70 @@ def fixture():
 
 
 class DownloadPagesTests(unittest.TestCase):
+    @patch.dict(os.environ, {"GITHUB_SHA": "abc123"})
+    @patch("scripts.build_download_pages.verified_yandex_apk", return_value="https://disk.yandex.com/d/test")
+    @patch("scripts.build_download_pages.probe")
+    @patch("scripts.build_download_pages.urlopen")
+    @patch("scripts.build_download_pages.subprocess.check_output")
+    def test_both_builds_share_one_verified_release(self, gh, urlopen, probe, yandex):
+        release, raw = fixture()
+        release["assets"][-1]["browser_download_url"] = "https://example.org/manifest.json"
+        gh.return_value = json.dumps(release).encode()
+        urlopen.return_value.__enter__.return_value.read.return_value = raw
+        with tempfile.TemporaryDirectory() as directory:
+            github, mirror = Path(directory) / "github", Path(directory) / "mirror"
+            with patch("sys.argv", ["build", str(github), "--sourcecraft", str(mirror)]):
+                main()
+            gh.assert_called_once()
+            yandex.assert_called_once()
+            self.assertEqual(probe.call_count, 10)
+            primary = (github / "ru/index.html").read_text()
+            secondary = (mirror / "site/index.html").read_text()
+            self.assertIn("Site revision abc123", primary)
+            self.assertNotIn("Site revision", secondary)
+            self.assertIn("download-v8/analytics.js", primary)
+            self.assertFalse((github / ".sourcecraft").exists())
+            self.assertFalse((mirror / "site/download-v8/analytics.js").exists())
+            for html in (primary, secondary):
+                self.assertIn('data-yandex-share="https://disk.yandex.com/d/test"', html)
+                self.assertIn('data-version="android">5.1.4 · APK', html)
+
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_mirror_output_cannot_overlap_github_pages(self, stderr):
+        with tempfile.TemporaryDirectory() as directory:
+            for target in (directory, str(Path(directory) / "sourcecraft")):
+                with patch("sys.argv", ["build", directory, "--sourcecraft", target]), self.assertRaises(SystemExit):
+                    main()
+                self.assertIn("non-overlapping", stderr.getvalue())
+
+    def test_sourcecraft_mirror_is_a_self_contained_russian_homepage(self):
+        downloads = published_downloads(*fixture())
+        share = "https://disk.yandex.com/d/test-release"
+        original = render((ROOT / "ru/index.html").read_text(), downloads, True, share)
+        base = "https://dpn--deepernetwork.sourcecraft.site/"
+        with tempfile.TemporaryDirectory() as directory:
+            repo = Path(directory)
+            write_sourcecraft_site(repo, original)
+            self.assertEqual({p.name for p in repo.iterdir()}, {"site", ".sourcecraft"})
+            self.assertEqual((repo / ".sourcecraft/sites.yaml").read_text(), "site:\n  root: site\n  ref: main\n")
+            output = repo / "site"
+            page = (output / "index.html").read_text()
+            self.assertIn(f'<meta property="og:url" content="{base}">', page)
+            self.assertEqual(page.count(base + "download-v8/images/dpn-app-share.jpg"), 2)
+            self.assertNotIn("deepernetwork.github.io", page)
+            self.assertNotIn("../", page)
+            self.assertNotIn("analytics.js", page)
+            self.assertIn(f'data-yandex-share="{share}"', page)
+            self.assertEqual(re.findall(r'data-download="[^"]+" href="[^"]+"', page),
+                             re.findall(r'data-download="[^"]+" href="[^"]+"', original))
+            assets = re.findall(r'(?:src|poster)="([^"]+)"|<link rel="(?:stylesheet|icon)" href="([^"]+)"', page)
+            for src, href in assets:
+                url = urlsplit(src or href)
+                self.assertFalse(url.netloc or url.scheme, src or href)
+                self.assertTrue((output / url.path).is_file(), url.path)
+            for name in ("vendor/qrcode.js", "images/dpn-app-share.jpg", "fonts/faces.css"):
+                self.assertTrue((output / "download-v8" / name).is_file(), name)
+
     def test_new_release_updates_only_managed_links_and_versions(self):
         downloads = published_downloads(*fixture())
         for path, russian in [("index.html", False), ("ru/index.html", True)]:

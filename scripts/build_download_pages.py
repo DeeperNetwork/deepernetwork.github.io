@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build both static download pages from one published DPN release."""
+"""Build GitHub Pages and optionally its Russian Sourcecraft mirror from a published DPN release."""
 
 import argparse
 import hashlib
@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "DeeperNetwork/dpn-app"
 OFFICIAL = "https://downloads.deeper.network/DPN/release/"
+SOURCECRAFT_URL = "https://dpn--deepernetwork.sourcecraft.site/"
 MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
@@ -149,13 +150,36 @@ def probe(item):
             raise ValueError(f"Download returned an unexpected byte range or size: {url}")
 
 
+def write_sourcecraft_site(output, html):
+    """Generate the public site and its Sourcecraft configuration in a standalone tree."""
+    html = html.replace("https://deepernetwork.github.io/ru/", SOURCECRAFT_URL)
+    html = html.replace("../assets/video/", "assets/video/")
+    # Only the original GitHub site sends events to the analytics endpoint.
+    html = re.sub(r'<script defer src="(?:download-v8/analytics\.js[^"]*|https://[^"]+/tracker\.js)"></script>\n?', "", html)
+    if f'<meta property="og:url" content="{SOURCECRAFT_URL}">' not in html:
+        raise ValueError("Missing the mirror address for sharing and desktop QR codes")
+    site = output / "site"
+    shutil.copytree(ROOT / "ru/download-v8", site / "download-v8",
+                    ignore=shutil.ignore_patterns(".*", "analytics.js"))
+    shutil.copytree(ROOT / "assets/video", site / "assets/video", ignore=shutil.ignore_patterns(".*"))
+    (site / "index.html").write_text(html, encoding="utf-8")
+    (output / ".sourcecraft").mkdir()
+    (output / ".sourcecraft/sites.yaml").write_text("site:\n  root: site\n  ref: main\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="Directory for the deployable site")
+    parser.add_argument("--sourcecraft", type=Path, metavar="DIR",
+                        help="Also build the Russian mirror for deepernetwork/dpn into a separate directory")
     args = parser.parse_args()
     output = args.output.resolve()
-    if output.exists() and (not output.is_dir() or any(output.iterdir())):
-        parser.error("Choose an empty directory for the generated site")
+    mirror_output = args.sourcecraft.resolve() if args.sourcecraft else None
+    if mirror_output and (mirror_output == output or output in mirror_output.parents or mirror_output in output.parents):
+        parser.error("Choose separate, non-overlapping directories for GitHub Pages and Sourcecraft")
+    for directory in (output, mirror_output):
+        if directory and directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
+            parser.error(f"Choose an empty directory for the generated site: {directory}")
     release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPOSITORY}/releases/latest"]))
     manifest_url = next(a["browser_download_url"] for a in release["assets"] if a["name"] == "download-manifest.json")
     with urlopen(manifest_url, timeout=30) as response:
@@ -178,6 +202,9 @@ def main():
             configured = os.environ.get("RU_ANDROID_YANDEX_DISK_URL") or (unescape(mirror[1]) if mirror else "")
             share = verified_yandex_apk(configured, downloads["android"])
         html = render(template, downloads, russian, share)
+        if russian and mirror_output:
+            # The GitHub revision changes on unrelated pushes. Keep the mirror content-based.
+            write_sourcecraft_site(mirror_output, html)
         if revision:
             html += f"\n<!-- Site revision {revision} -->\n"
         (output / name).write_bytes(html.encode())
