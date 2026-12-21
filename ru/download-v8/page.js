@@ -100,12 +100,13 @@ async function downloadApk(link) {
   download.remove();
 }
 
-// Generate the code locally and keep the phone on the GitHub page for direct APK downloads.
+// Send the phone to the published address of this build, even in a local preview.
 const desktop = matchMedia("(min-width: 821px)");
 function loadDesktopQr() {
   if (!desktop.matches) return;
   desktop.removeEventListener("change", loadDesktopQr);
-  const url = new URL("https://deepernetwork.github.io/ru/?lang=ru");
+  const url = new URL(document.querySelector('meta[property="og:url"]').content);
+  url.searchParams.set("lang", "ru");
   if (page.dataset.invitationCode) url.searchParams.set("code", page.dataset.invitationCode);
   if (campaign && campaign !== page.dataset.invitationCode) url.searchParams.set("registrationCode", campaign);
 
