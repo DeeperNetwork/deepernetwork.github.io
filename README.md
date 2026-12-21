@@ -19,13 +19,18 @@ python3 scripts/build_download_pages.py /tmp/dpn-pages
 
 ## Russian mirror on Sourcecraft Sites
 
-The [Russian landing page](https://dpn--deepernetwork.sourcecraft.site/) is published from [deepernetwork/dpn](https://sourcecraft.dev/deepernetwork/dpn). The same site is available at [the organization URL](https://deepernetwork.sourcecraft.site/dpn/). The mirror serves the page, scripts, images, fonts and video from its own domain. It omits analytics and retains the verified installer links, including Yandex Disk for Android.
+The [Russian landing page](https://deepernetwork.sourcecraft.site/) is published at the organization root from [deepernetwork/deepernetwork](https://sourcecraft.dev/deepernetwork/deepernetwork). The [original repository](https://sourcecraft.dev/deepernetwork/dpn) keeps [the old path](https://deepernetwork.sourcecraft.site/dpn/) and [the old subdomain](https://dpn--deepernetwork.sourcecraft.site/) working. Both deployments use the root URL for sharing and QR codes. Each serves the page, scripts, images, fonts and video locally, omits analytics and retains the verified installer links, including Yandex Disk for Android.
 
-**Sync DPN download pages** builds both sites from one verified release. After GitHub Pages passes its live checks, the `sourcecraft` job compares `site/` and `.sourcecraft/sites.yaml` with the deployment repository's `main` branch. It pushes only changes and checks both public URLs. Pull requests build a preview and have no deployment credentials. The GitHub revision comment stays off the mirror so unrelated commits do not trigger a mirror push.
+**Sync DPN download pages** uses one verified release. After GitHub Pages passes its live checks, the `sourcecraft` job compares the same generated `site/` and `.sourcecraft/sites.yaml` with each deployment repository's `main` branch. It pushes only changes and verifies all three public URLs. Pull requests build a preview and have no deployment credentials. The GitHub revision comment stays off the mirror so unrelated commits do not trigger a mirror push.
 
 To retry a failed sync, run **Sync DPN download pages** on `main`. Scheduled checks also retry the mirror when GitHub Pages is already up to date. Edit the Russian page here, since each sync replaces the managed site files.
 
-The `sourcecraft-sites` GitHub environment allows deployments from `main`. Before its `SOURCECRAFT_TOKEN` expires, replace it with a [Sourcecraft token](https://sourcecraft.dev/portal/docs/en/sourcecraft/security/pat) scoped to `deepernetwork/dpn` with the **Repository developer** role. Set it through `gh secret set SOURCECRAFT_TOKEN --env sourcecraft-sites` and run the workflow to verify the deployment.
+The `sourcecraft-sites` GitHub environment allows deployments from `main`. Each [Sourcecraft token](https://sourcecraft.dev/portal/docs/en/sourcecraft/security/pat) has the **Repository developer** role for one repository. Renew each before expiration using `gh secret set <name> --env sourcecraft-sites`.
+
+| Environment secret | Repository |
+| --- | --- |
+| `SOURCECRAFT_ROOT_TOKEN` | `deepernetwork/deepernetwork` |
+| `SOURCECRAFT_TOKEN` | `deepernetwork/dpn` |
 
 Build both outputs locally without publishing them.
 

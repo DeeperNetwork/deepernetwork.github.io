@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = "DeeperNetwork/dpn-app"
 OFFICIAL = "https://downloads.deeper.network/DPN/release/"
-SOURCECRAFT_URL = "https://dpn--deepernetwork.sourcecraft.site/"
+SOURCECRAFT_URL = "https://deepernetwork.sourcecraft.site/"
 MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
@@ -171,7 +171,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="Directory for the deployable site")
     parser.add_argument("--sourcecraft", type=Path, metavar="DIR",
-                        help="Also build the Russian mirror for deepernetwork/dpn into a separate directory")
+                        help="Also build the Russian mirror for Sourcecraft Sites into a separate directory")
     args = parser.parse_args()
     output = args.output.resolve()
     mirror_output = args.sourcecraft.resolve() if args.sourcecraft else None
