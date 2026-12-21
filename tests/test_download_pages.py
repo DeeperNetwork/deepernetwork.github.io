@@ -76,7 +76,7 @@ class DownloadPagesTests(unittest.TestCase):
         downloads = published_downloads(*fixture())
         share = "https://disk.yandex.com/d/test-release"
         original = render((ROOT / "ru/index.html").read_text(), downloads, True, share)
-        base = "https://dpn--deepernetwork.sourcecraft.site/"
+        base = "https://deepernetwork.sourcecraft.site/"
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             write_sourcecraft_site(repo, original)
@@ -87,6 +87,8 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertIn(f'<meta property="og:url" content="{base}">', page)
             self.assertEqual(page.count(base + "download-v8/images/dpn-app-share.jpg"), 2)
             self.assertNotIn("deepernetwork.github.io", page)
+            self.assertNotIn("dpn--deepernetwork.sourcecraft.site", page)
+            self.assertNotIn(base + "dpn/", page)
             self.assertNotIn("../", page)
             self.assertNotIn("analytics.js", page)
             self.assertIn(f'data-yandex-share="{share}"', page)
