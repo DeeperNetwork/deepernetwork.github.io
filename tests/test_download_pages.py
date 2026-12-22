@@ -10,7 +10,8 @@ from unittest.mock import patch
 from urllib.parse import quote, urlsplit
 
 from scripts.build_download_pages import (
-    OFFICIAL, REPOSITORY, ROOT, main, published_downloads, render, verified_yandex_apk, write_sourcecraft_site,
+    OFFICIAL, REPOSITORY, ROOT, main, published_downloads, render, verified_yandex_share, verified_yandex_shares,
+    write_sourcecraft_site,
 )
 
 
@@ -27,9 +28,10 @@ def fixture():
     for index, (platform, arch, suffix) in enumerate(builds):
         version = f"5.1.{index}+abcdef"
         name = f"DPN-{version}-{suffix}"
+        digest = hashlib.sha256(name.encode()).hexdigest()
         assets.append(dict(platform=platform, arch=arch, version=version, fileName=name,
-                           url=OFFICIAL + quote(name), size=42, sha256="a" * 64))
-        uploaded.append(dict(name=name, size=42, digest="sha256:" + "a" * 64))
+                           url=OFFICIAL + quote(name), size=42, sha256=digest))
+        uploaded.append(dict(name=name, size=42, digest="sha256:" + digest))
     raw = json.dumps(dict(repository=REPOSITORY, tag="downloads-test", assets=assets)).encode()
     uploaded.append(dict(name="download-manifest.json", digest="sha256:" + hashlib.sha256(raw).hexdigest()))
     return dict(tag_name="downloads-test", draft=False, prerelease=False, assets=uploaded), raw
@@ -37,13 +39,14 @@ def fixture():
 
 class DownloadPagesTests(unittest.TestCase):
     @patch.dict(os.environ, {"GITHUB_SHA": "abc123"})
-    @patch("scripts.build_download_pages.verified_yandex_apk", return_value="https://disk.yandex.com/d/test")
+    @patch("scripts.build_download_pages.verified_yandex_share")
     @patch("scripts.build_download_pages.probe")
     @patch("scripts.build_download_pages.urlopen")
     @patch("scripts.build_download_pages.subprocess.check_output")
     def test_both_builds_share_one_verified_release(self, gh, urlopen, probe, yandex):
         release, raw = fixture()
         release["assets"][-1]["browser_download_url"] = "https://example.org/manifest.json"
+        yandex.side_effect = lambda key, url, asset: f"https://disk.yandex.com/d/{key}"
         gh.return_value = json.dumps(release).encode()
         urlopen.return_value.__enter__.return_value.read.return_value = raw
         with tempfile.TemporaryDirectory() as directory:
@@ -51,7 +54,7 @@ class DownloadPagesTests(unittest.TestCase):
             with patch("sys.argv", ["build", str(github), "--sourcecraft", str(mirror)]):
                 main()
             gh.assert_called_once()
-            yandex.assert_called_once()
+            self.assertEqual(yandex.call_count, 5)
             self.assertEqual(probe.call_count, 5)
             for args, _ in probe.call_args_list:
                 self.assertTrue(args[0][0].startswith(f"https://github.com/{REPOSITORY}/releases/download/"))
@@ -63,7 +66,9 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertFalse((github / ".sourcecraft").exists())
             self.assertFalse((mirror / "site/download-v8/analytics.js").exists())
             for html in (primary, secondary):
-                self.assertIn('data-yandex-share="https://disk.yandex.com/d/test"', html)
+                for key, asset in published_downloads(release, raw).items():
+                    self.assertIn(f'data-yandex="{key}" href="https://disk.yandex.com/d/{key}" '
+                                  f'data-yandex-sha256="{asset["sha256"]}"', html)
                 self.assertIn('data-version="android">5.1.4 · APK', html)
 
     @patch("sys.stderr", new_callable=io.StringIO)
@@ -77,7 +82,7 @@ class DownloadPagesTests(unittest.TestCase):
     def test_sourcecraft_mirror_is_a_self_contained_russian_homepage(self):
         downloads = published_downloads(*fixture())
         share = "https://disk.yandex.com/d/test-release"
-        original = render((ROOT / "ru/index.html").read_text(), downloads, True, share)
+        original = render((ROOT / "ru/index.html").read_text(), downloads, True, {"android": share})
         base = "https://deepernetwork.sourcecraft.site/"
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
@@ -93,7 +98,7 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertNotIn(base + "dpn/", page)
             self.assertNotIn("../", page)
             self.assertNotIn("analytics.js", page)
-            self.assertIn(f'data-yandex-share="{share}"', page)
+            self.assertIn(f'data-yandex="android" href="{share}"', page)
             self.assertEqual(re.findall(r'data-download="[^"]+" href="[^"]+"', page),
                              re.findall(r'data-download="[^"]+" href="[^"]+"', original))
             assets = re.findall(r'(?:src|poster)="([^"]+)"|<link rel="(?:stylesheet|icon)" href="([^"]+)"', page)
@@ -128,7 +133,8 @@ class DownloadPagesTests(unittest.TestCase):
                 self.assertEqual(new.count(asset["github"]), 1)
             if russian:
                 self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
-                self.assertIn('data-yandex-share="" data-yandex-sha256=""', new)
+                self.assertEqual(len(re.findall(r'data-yandex="[^"]+" hidden', new)), 5)
+                self.assertNotIn('href="https://disk.yandex.', new)
                 self.assertNotIn(OFFICIAL, new)
                 self.assertNotIn("storage.yandexcloud.net/dpn-android-download-ru", new)
                 cards = new.split('<div class="dls">')[1].split('<div class="trust3">')[0]
@@ -140,41 +146,74 @@ class DownloadPagesTests(unittest.TestCase):
             preserved = r'href="(?:https://(?:testflight\.apple\.com|apps\.apple\.com|play\.google\.com)/|#iphone-guide)[^"]*"'
             self.assertEqual(re.findall(preserved, new), re.findall(preserved, old))
 
-    @patch("sys.stderr", new_callable=io.StringIO)
-    def test_public_disk_share_is_used_only_for_the_matching_russian_apk(self, log):
+    def test_all_russian_installers_have_independent_public_shares(self):
         downloads = published_downloads(*fixture())
-        android = downloads["android"]
-        share = "https://disk.yandex.com/d/test-release"
-        metadata = {"type": "file", "name": "DPN.apk", "size": android["size"], "sha256": android["sha256"],
-                    "file": "https://downloader.disk.yandex.ru/disk/temporary"}
-        with patch("scripts.build_download_pages.urlopen", return_value=io.BytesIO(json.dumps(metadata).encode())):
-            self.assertEqual(verified_yandex_apk(share + "?utm_source=share", android), share)
+        shares = {key: f"https://disk.yandex.com/d/{key}" for key in downloads}
         ru = (ROOT / "ru/index.html").read_text()
-        page = render(ru, downloads, True, share)
+        page = render(ru, downloads, True, shares)
         cards, backups = page.split('<details class="more-dl">', 1)
-        self.assertIn(f'data-platform="android-apk" data-download="android" '
-                      f'href="{android["github"]}">Скачать APK</a>', cards)
-        self.assertIn(f'data-platform="android-yandex" data-yandex-share="{share}" '
-                      f'data-yandex-sha256="{android["sha256"]}" referrerpolicy="no-referrer"', cards)
-        self.assertNotIn(share, backups)
+        for key, share in shares.items():
+            asset = downloads[key]
+            os_name = {"windows": "win", "mac_arm": "mac", "mac_intel": "mac"}.get(key, key)
+            card = cards.split(f'class="dl" data-os="{os_name}"', 1)[1].split("</div>", 1)[0]
+            self.assertIn(f'data-download="{key}" href="{asset["github"]}"', card)
+            self.assertIn(f'data-platform="{key.replace("_", "-")}-yandex" data-yandex="{key}" '
+                          f'href="{share}" data-yandex-sha256="{asset["sha256"]}" referrerpolicy="no-referrer"', card)
+            self.assertEqual(page.count(share), 1)
+            self.assertNotIn(share, backups)
+            self.assertEqual(page.count(asset["github"]), 1)
         self.assertIn(f'href="https://github.com/{REPOSITORY}/releases/latest"', backups)
-        self.assertNotIn(android["official"], page)
-        self.assertEqual(page.count(android["github"]), 1)
-        self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
+        self.assertNotIn("disk.yandex", render((ROOT / "index.html").read_text(), downloads, False, shares))
         without_mirror = render(page, downloads, True)
-        self.assertNotIn(share, without_mirror)
-        self.assertEqual(page, render(without_mirror, downloads, True, share))
+        self.assertEqual(page, render(without_mirror, downloads, True, shares))
+        self.assertEqual(page, render(page, downloads, True, shares))
 
-        for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"file": ""}):
-            response = io.BytesIO(json.dumps({**metadata, **change}).encode())
-            with self.subTest(change=change), patch("scripts.build_download_pages.urlopen", return_value=response):
-                self.assertIsNone(verified_yandex_apk(share, android))
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_yandex_checks_type_size_and_digest_for_each_installer(self, log):
+        downloads = published_downloads(*fixture())
+        share = "https://disk.yandex.com/d/test-release"
+        for key, asset in downloads.items():
+            metadata = {"type": "file", "name": asset["github"].split("/")[-1],
+                        "size": asset["size"], "sha256": asset["sha256"],
+                        "file": "https://downloader.disk.yandex.ru/disk/temporary"}
+            with patch("scripts.build_download_pages.urlopen", return_value=io.BytesIO(json.dumps(metadata).encode())):
+                self.assertEqual(verified_yandex_share(key, share + "?utm_source=share", asset), share)
+            for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"name": "fake.zip"}, {"file": ""}):
+                response = io.BytesIO(json.dumps({**metadata, **change}).encode())
+                with self.subTest(key=key, change=change), patch("scripts.build_download_pages.urlopen", return_value=response):
+                    self.assertIsNone(verified_yandex_share(key, share, asset))
         with patch("scripts.build_download_pages.urlopen", side_effect=TimeoutError):
-            self.assertIsNone(verified_yandex_apk(share, android))
+            self.assertIsNone(verified_yandex_share("windows", share, downloads["windows"]))
         with patch("scripts.build_download_pages.urlopen") as request:
-            self.assertIsNone(verified_yandex_apk("https://yandex.com/", android))
+            self.assertIsNone(verified_yandex_share("linux", "https://yandex.com/", downloads["linux"]))
             request.assert_not_called()
         self.assertIn("Using GitHub Releases", log.getvalue())
+
+    @patch("sys.stderr", new_callable=io.StringIO)
+    def test_one_stale_mac_share_does_not_disable_other_backups(self, log):
+        downloads = published_downloads(*fixture())
+        ru = (ROOT / "ru/index.html").read_text()
+        urls = dict(re.findall(r'data-yandex="([^"]+)" href="([^"]+)"', ru))
+        self.assertEqual(set(urls), set(downloads))
+        self.assertEqual(len(set(urls.values())), 5)
+        urls["linux"] = "https://disk.yandex.com/d/new-linux"
+
+        def disk_response(request, timeout):
+            key = next(k for k, url in urls.items() if quote(url, safe="") in request.full_url)
+            asset = downloads["mac_intel" if key == "mac_arm" else key]
+            return io.BytesIO(json.dumps({"name": asset["github"].split("/")[-1], "size": asset["size"],
+                                          "sha256": asset["sha256"], "type": "file",
+                                          "file": "https://downloader.disk.yandex.ru/disk/test"}).encode())
+
+        with patch("scripts.build_download_pages.urlopen", side_effect=disk_response), \
+                patch.dict(os.environ, {"RU_LINUX_YANDEX_DISK_URL": urls["linux"]}, clear=True):
+            shares = verified_yandex_shares(ru, downloads)
+        self.assertEqual(shares, {**urls, "mac_arm": None})
+        page = render(ru, downloads, True, shares)
+        self.assertIn('data-yandex="mac_arm" hidden', page)
+        self.assertNotIn(urls["mac_arm"], page)
+        self.assertEqual(page.count("data-yandex-sha256="), 4)
+        self.assertEqual(page.count("data-download="), 5)
 
     def test_missing_or_duplicate_markers_fail(self):
         downloads = published_downloads(*fixture())
@@ -185,7 +224,9 @@ class DownloadPagesTests(unittest.TestCase):
             render(en.replace('data-download="linux"', 'data-unmanaged="linux"'), downloads, False)
         ru = (ROOT / "ru/index.html").read_text()
         with self.assertRaises(ValueError):
-            render(ru.replace("data-yandex-share=", "data-unused-share="), downloads, True)
+            render(ru.replace('data-yandex="linux"', 'data-unused-share="linux"'), downloads, True)
+        with self.assertRaises(ValueError):
+            render(ru.replace('data-yandex="mac_arm"', 'data-yandex="mac_intel"'), downloads, True)
 
     def test_incomplete_or_corrupted_release_is_rejected(self):
         for kind in ("missing", "digest", "manifest", "draft"):

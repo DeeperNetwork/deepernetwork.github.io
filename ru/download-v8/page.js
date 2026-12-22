@@ -53,10 +53,10 @@ const iphone = /iPhone|iPod/i.test(navigator.userAgent);
 
 // Keep every #downloads link as a native anchor, including the mobile header and bar.
 // GitHub never waits for the optional Disk mirror or for clipboard permissions.
-const disk = document.querySelector("a[data-yandex-share]");
-async function prepareDiskDownload() {
+async function prepareDiskDownload(disk) {
+  const share = disk.href;
   const metadata = new URL("https://cloud-api.yandex.net/v1/disk/public/resources");
-  metadata.searchParams.set("public_key", disk.dataset.yandexShare);
+  metadata.searchParams.set("public_key", share);
   metadata.searchParams.set("fields", "file,sha256");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
@@ -76,9 +76,9 @@ async function prepareDiskDownload() {
       // Signed download links expire. A later click can still open the public Disk page.
       const expires = Date.now() + 60000;
       disk.addEventListener("click", () => {
-        if (Date.now() >= expires) disk.href = disk.dataset.yandexShare;
+        if (Date.now() >= expires) disk.href = share;
       });
-      setTimeout(() => { disk.href = disk.dataset.yandexShare; }, 60000);
+      setTimeout(() => { disk.href = share; }, 60000);
     }
   } catch {
     // The build already verified the public share. Keep its normal browser link.
@@ -87,15 +87,15 @@ async function prepareDiskDownload() {
   }
 }
 
-if (disk?.dataset.yandexShare && disk.dataset.yandexSha256) {
-  disk.href = disk.dataset.yandexShare;
-  disk.hidden = false;
-  if (window.IntersectionObserver && window.fetch && window.AbortController) {
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      prepareDiskDownload();
-    }, { rootMargin: "160px" });
+if (window.IntersectionObserver && window.fetch && window.AbortController) {
+  const observer = new IntersectionObserver(entries => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      prepareDiskDownload(target);
+    }
+  }, { rootMargin: "160px" });
+  for (const disk of document.querySelectorAll("a[data-yandex][href][data-yandex-sha256]")) {
     observer.observe(disk);
   }
 }

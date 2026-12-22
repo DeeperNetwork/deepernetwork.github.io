@@ -8,7 +8,21 @@ Pull requests build a `dpn-download-preview` artifact in GitHub Actions. Downloa
 
 All Russian «Скачать DPN» shortcuts scroll to the platform cards. The device's card appears first. Windows, both Mac architectures, Linux and Android APK links go directly to the verified GitHub release, including when JavaScript is disabled. The build checks the original catalog URL against the manifest and probes the five GitHub downloads.
 
-Android has a separate Yandex Disk option. The build checks the shared APK's size and SHA-256 against the release using the share on the link or the `RU_ANDROID_YANDEX_DISK_URL` override. When the option approaches the viewport, the browser requests a temporary download link in the background. A matching digest enables direct download for one minute. A mismatch hides the option. If the request fails, the link opens the public Disk page. The primary GitHub links never wait for Disk or clipboard access.
+Each installer also has a separate Yandex Disk link. The build verifies the file type, size and SHA-256 against that platform's GitHub release. An unavailable or outdated backup is hidden independently. The other installers remain available. The public Disk links work without JavaScript. As each option approaches the viewport, the browser requests a temporary download URL in the background. A matching digest enables direct download for one minute. A mismatch hides the option. If the request fails, the public Disk page remains available. GitHub links never wait for Disk or clipboard access.
+
+### Refresh Yandex Disk backups
+
+The workflow verifies existing public shares. When publishing a new version, upload the changed installers to Yandex Disk, enable read-only sharing with downloads allowed, and copy the public file links. Update the corresponding `data-yandex` links and SHA-256 values in `ru/index.html` or override each link with a GitHub Actions repository variable. Use the public share URL without a temporary download signature.
+
+| Installer | Repository variable |
+| --- | --- |
+| Windows | `RU_WINDOWS_YANDEX_DISK_URL` |
+| Mac Apple Silicon | `RU_MAC_ARM_YANDEX_DISK_URL` |
+| Mac Intel | `RU_MAC_INTEL_YANDEX_DISK_URL` |
+| Linux | `RU_LINUX_YANDEX_DISK_URL` |
+| Android | `RU_ANDROID_YANDEX_DISK_URL` |
+
+Run **Sync DPN download pages** on `main` to check the new shares immediately or wait for the next scheduled build. The workflow reads public links and needs no write access to the Disk account.
 
 On desktop, a locally generated QR code links to the build's published Russian page (`og:url`) with the invitation and registration codes. The encoder is the unmodified `dist/qrcode.js` from `qrcode-generator@2.0.4` under `ru/download-v8/vendor/`. A supplied `?code=` switches the page to the official invitation text. The official site links to `/ru/#video-guide` to open the walkthrough on this page. Official download analytics and code attribution run only on the published GitHub origin.
 
@@ -21,7 +35,7 @@ python3 scripts/build_download_pages.py /tmp/dpn-pages
 
 ## Russian mirror on Sourcecraft Sites
 
-The [Russian landing page](https://deepernetwork.sourcecraft.site/) is published at the organization root from [deepernetwork/deepernetwork](https://sourcecraft.dev/deepernetwork/deepernetwork). The [original repository](https://sourcecraft.dev/deepernetwork/dpn) keeps [the old path](https://deepernetwork.sourcecraft.site/dpn/) and [the old subdomain](https://dpn--deepernetwork.sourcecraft.site/) working. Both deployments use the root URL for sharing and QR codes. Each serves the page, scripts, images, fonts and video locally, omits analytics and retains the verified installer links, including Yandex Disk for Android.
+The [Russian landing page](https://deepernetwork.sourcecraft.site/) is published at the organization root from [deepernetwork/deepernetwork](https://sourcecraft.dev/deepernetwork/deepernetwork). The [original repository](https://sourcecraft.dev/deepernetwork/dpn) keeps [the old path](https://deepernetwork.sourcecraft.site/dpn/) and [the old subdomain](https://dpn--deepernetwork.sourcecraft.site/) working. Both deployments use the root URL for sharing and QR codes. Each serves the page, scripts, images, fonts and video locally, omits analytics and retains the verified GitHub and Yandex Disk installer links.
 
 **Sync DPN download pages** uses one verified release. After GitHub Pages passes its live checks, the `sourcecraft` job compares the same generated `site/` and `.sourcecraft/sites.yaml` with each deployment repository's `main` branch. It pushes only changes and verifies all three public URLs. Pull requests build a preview and have no deployment credentials. The GitHub revision comment stays off the mirror so unrelated commits do not trigger a mirror push.
 
