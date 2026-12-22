@@ -115,10 +115,8 @@ def render(html, downloads, russian, android_share=None):
     links = {key: a["github"] for key, a in downloads.items()}
     versions = {}
     if russian:
-        # The Russian APK card uses Yandex Disk, with the GitHub release as its href.
-        links.update({key + "-official": a["official"] for key, a in downloads.items() if key != "android"})
+        # All primary installer links are native GitHub links. Disk is an optional APK mirror.
         android = downloads["android"]
-        links["android-fallback"] = android["github"]
         share = escape(android_share or "", quote=True)
         digest = android["sha256"] if android_share else ""
         config = f'data-yandex-share="{share}" data-yandex-sha256="{digest}"'
@@ -184,7 +182,7 @@ def main():
     manifest_url = next(a["browser_download_url"] for a in release["assets"] if a["name"] == "download-manifest.json")
     with urlopen(manifest_url, timeout=30) as response:
         downloads = published_downloads(release, response.read())
-    urls = {a[source]: a["size"] for a in downloads.values() for source in ("github", "official")}
+    urls = {a["github"]: a["size"] for a in downloads.values()}
     with ThreadPoolExecutor(max_workers=len(urls)) as workers:
         list(workers.map(probe, urls.items()))
 

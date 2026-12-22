@@ -527,7 +527,15 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
 .dl[data-os="android"] [data-platform="android-apk"]:hover {
   background: #284dbb;
 }
-[data-platform="android-apk"][aria-busy="true"] {
-  cursor: progress;
-  opacity: .75;
+.dl .acts a[hidden] { display: none }
+@media (max-width: 820px) {
+  #downloads { padding-top: 24px }
+  #downloads > .wrap > .head { margin-bottom: 24px }
+  #downloads .kicker { display: none }
+  #downloads h2 { font-size: clamp(21px, 6vw, 26px); line-height: 1.2 }
+  #downloads .head .lead { margin-top: 8px; font-size: 14px; line-height: 1.45 }
+}
+@media (max-width: 480px) {
+  .dl strong { align-self: end }
+  .dl em { align-self: start; font-size: 12px; text-wrap: balance }
 }

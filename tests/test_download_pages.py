@@ -52,7 +52,9 @@ class DownloadPagesTests(unittest.TestCase):
                 main()
             gh.assert_called_once()
             yandex.assert_called_once()
-            self.assertEqual(probe.call_count, 10)
+            self.assertEqual(probe.call_count, 5)
+            for args, _ in probe.call_args_list:
+                self.assertTrue(args[0][0].startswith(f"https://github.com/{REPOSITORY}/releases/download/"))
             primary = (github / "ru/index.html").read_text()
             secondary = (mirror / "site/index.html").read_text()
             self.assertIn("Site revision abc123", primary)
@@ -102,6 +104,19 @@ class DownloadPagesTests(unittest.TestCase):
             for name in ("vendor/qrcode.js", "images/dpn-app-share.jpg", "fonts/faces.css"):
                 self.assertTrue((output / "download-v8" / name).is_file(), name)
 
+    def test_russian_shortcuts_lead_to_platform_choices(self):
+        page = (ROOT / "ru/index.html").read_text()
+        shortcuts = re.findall(r'<a [^>]*data-place="[^"]+"[^>]*>', page)
+        self.assertEqual(page.count('id="downloads"'), 1)
+        for place in ("menu", "hero", "bar"):
+            self.assertTrue(any(f'data-place="{place}"' in tag for tag in shortcuts))
+        for tag in shortcuts:
+            self.assertIn('href="#downloads"', tag)
+            self.assertNotIn("data-platform", tag)
+        self.assertIn('<a href="#downloads">Скачать</a>', page)
+        self.assertEqual(set(re.findall(r'class="dl" data-os="([^"]+)"', page)),
+                         {"ios", "android", "mac", "win", "linux"})
+
     def test_new_release_updates_only_managed_links_and_versions(self):
         downloads = published_downloads(*fixture())
         for path, russian in [("index.html", False), ("ru/index.html", True)]:
@@ -110,17 +125,19 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertEqual(new, render(new, downloads, russian=russian))
             for key, asset in downloads.items():
                 self.assertIn(f'data-download="{key}" href="{asset["github"]}"', new)
-                if russian and key != "android":
-                    self.assertIn(f'data-download="{key}-official" href="{asset["official"]}"', new)
+                self.assertEqual(new.count(asset["github"]), 1)
             if russian:
                 self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
                 self.assertIn('data-yandex-share="" data-yandex-sha256=""', new)
-                self.assertIn(f'data-download="android-fallback" href="{downloads["android"]["github"]}"', new)
+                self.assertNotIn(OFFICIAL, new)
+                self.assertNotIn("storage.yandexcloud.net/dpn-android-download-ru", new)
+                cards = new.split('<div class="dls">')[1].split('<div class="trust3">')[0]
+                self.assertEqual(set(re.findall('data-download="([^"]+)"', cards)), set(downloads))
                 self.assertIn('data-version="android">5.1.4 · APK · 1 МБ</em>', new)
                 self.assertIn('data-version="windows">5.1.0 · .exe · 1 МБ</em>', new)
                 self.assertIn('data-version="mac">Apple Silicon 5.1.1 / Intel 5.1.2 · .dmg</em>', new)
                 self.assertIn('data-version="linux">5.1.3 · .deb · 1 МБ</em>', new)
-            preserved = r'href="(?:https://(?:storage\.yandexcloud\.net|testflight\.apple\.com|apps\.apple\.com|play\.google\.com)/|#iphone-guide)[^"]*"'
+            preserved = r'href="(?:https://(?:testflight\.apple\.com|apps\.apple\.com|play\.google\.com)/|#iphone-guide)[^"]*"'
             self.assertEqual(re.findall(preserved, new), re.findall(preserved, old))
 
     @patch("sys.stderr", new_callable=io.StringIO)
@@ -135,14 +152,14 @@ class DownloadPagesTests(unittest.TestCase):
         ru = (ROOT / "ru/index.html").read_text()
         page = render(ru, downloads, True, share)
         cards, backups = page.split('<details class="more-dl">', 1)
-        self.assertIn(f'data-platform="android-apk" data-download="android-fallback" '
+        self.assertIn(f'data-platform="android-apk" data-download="android" '
                       f'href="{android["github"]}">Скачать APK</a>', cards)
-        self.assertIn(f'data-yandex-share="{share}" data-yandex-sha256="{android["sha256"]}" '
-                      'data-platform="android-apk"', cards)
+        self.assertIn(f'data-platform="android-yandex" data-yandex-share="{share}" '
+                      f'data-yandex-sha256="{android["sha256"]}" referrerpolicy="no-referrer"', cards)
         self.assertNotIn(share, backups)
-        self.assertIn(f'data-download="android" href="{android["github"]}"', backups)
+        self.assertIn(f'href="https://github.com/{REPOSITORY}/releases/latest"', backups)
         self.assertNotIn(android["official"], page)
-        self.assertEqual(page.count(android["github"]), 2)
+        self.assertEqual(page.count(android["github"]), 1)
         self.assertNotIn(share, render((ROOT / "index.html").read_text(), downloads, False, share))
         without_mirror = render(page, downloads, True)
         self.assertNotIn(share, without_mirror)
