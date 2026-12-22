@@ -49,55 +49,55 @@ if (card) {
   card.parentElement.prepend(card);
 }
 
-const apk = document.querySelector("a[data-yandex-share]");
 const iphone = /iPhone|iPod/i.test(navigator.userAgent);
-if (platform === "android" || iphone) {
-  const target = iphone ? card.querySelector('a[data-platform="ios"]') : apk;
-  const shortcuts = iphone
-    ? 'header a[href="#downloads"], .strip a[href="#downloads"], .hero .btn[href="#downloads"], .bar .btn[href="#downloads"]'
-    : 'a.btn[href="#downloads"], .strip a[href="#downloads"]';
-  for (const link of document.querySelectorAll(shortcuts)) {
-    link.href = target.href;
-    link.dataset.platform = target.dataset.platform;
-    link.dataset.storeShortcut = "";
+
+// Keep every #downloads link as a native anchor, including the mobile header and bar.
+// GitHub never waits for the optional Disk mirror or for clipboard permissions.
+const disk = document.querySelector("a[data-yandex-share]");
+async function prepareDiskDownload() {
+  const metadata = new URL("https://cloud-api.yandex.net/v1/disk/public/resources");
+  metadata.searchParams.set("public_key", disk.dataset.yandexShare);
+  metadata.searchParams.set("fields", "file,sha256");
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+  try {
+    const response = await fetch(metadata, {
+      signal: controller.signal, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
+    });
+    if (!response.ok) return;
+    const file = await response.json();
+    if (file.sha256 !== disk.dataset.yandexSha256) {
+      disk.hidden = true;
+      disk.removeAttribute("href");
+      return;
+    }
+    if (/^https:\/\/(?:[a-z0-9-]+\.)+yandex\.(?:ru|net|com)\//i.test(file.file)) {
+      disk.href = file.file;
+      // Signed download links expire. A later click can still open the public Disk page.
+      const expires = Date.now() + 60000;
+      disk.addEventListener("click", () => {
+        if (Date.now() >= expires) disk.href = disk.dataset.yandexShare;
+      });
+      setTimeout(() => { disk.href = disk.dataset.yandexShare; }, 60000);
+    }
+  } catch {
+    // The build already verified the public share. Keep its normal browser link.
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
-let resolvingApk = false;
-async function downloadApk(link) {
-  if (resolvingApk) return;
-  resolvingApk = true;
-  link.setAttribute("aria-busy", "true");
-  const metadata = new URL("https://cloud-api.yandex.net/v1/disk/public/resources");
-  metadata.searchParams.set("public_key", apk.dataset.yandexShare);
-  metadata.searchParams.set("fields", "file,sha256");
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-  let destination = apk.href;
-  try {
-    const response = await fetch(metadata, { signal: controller.signal, credentials: "omit", cache: "no-store" });
-    if (response.ok) {
-      const file = await response.json();
-      if (file.sha256 === apk.dataset.yandexSha256 && /^https:\/\/(?:[a-z0-9-]+\.)+yandex\.(?:ru|net|com)\//i.test(file.file)) {
-        destination = file.file;
-      }
-    }
-  } catch {
-    // Keep the GitHub release URL if the Disk lookup fails.
-  } finally {
-    clearTimeout(timeout);
-    resolvingApk = false;
-    link.removeAttribute("aria-busy");
+if (disk?.dataset.yandexShare && disk.dataset.yandexSha256) {
+  disk.href = disk.dataset.yandexShare;
+  disk.hidden = false;
+  if (window.IntersectionObserver && window.fetch && window.AbortController) {
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      prepareDiskDownload();
+    }, { rootMargin: "160px" });
+    observer.observe(disk);
   }
-  const download = document.createElement("a");
-  download.href = destination;
-  // Yandex Disk rejects external referrers on its public file URLs.
-  download.referrerPolicy = "no-referrer";
-  // The original click already handled the copy confirmation and download event.
-  download.addEventListener("click", event => event.stopPropagation());
-  document.body.append(download);
-  download.click();
-  download.remove();
 }
 
 // Send the phone to the published address of this build, even in a local preview.
@@ -184,31 +184,6 @@ function confirmCopy(item) {
   document.dispatchEvent(new CustomEvent("dpn:copy-success", { detail: { item } }));
 }
 
-function plainClick(event) {
-  return !event.defaultPrevented && event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
-}
-
-function handleDownload(event, item) {
-  const directApk = item.dataset.platform === "android-apk" && plainClick(event) &&
-    apk.dataset.yandexShare && apk.dataset.yandexSha256 && window.fetch && window.AbortController;
-  if (directApk) {
-    event.preventDefault();
-    if (resolvingApk) return;
-    downloadApk(item);
-  }
-  // Start copying before a store handoff can unload the page. Never hold up the APK request.
-  if (item.dataset.platform && fallbackCopy(code)) {
-    confirmCopy(item);
-    return;
-  }
-  const copied = copyCode(item);
-  if (item.dataset.platform && !item.target && !item.hasAttribute("download") && plainClick(event)) {
-    event.preventDefault();
-    const deadline = new Promise(resolve => setTimeout(resolve, 350));
-    Promise.race([copied, deadline]).then(() => location.assign(item.href));
-  }
-}
-
 for (const link of document.querySelectorAll("a[data-lang]")) {
   const url = new URL(link.href);
   url.search = location.search;
@@ -224,8 +199,10 @@ document.addEventListener("click", event => {
   copyStatus.textContent = "";
   if (item.hasAttribute("data-copy")) {
     copyCode(item);
-  } else if (item.dataset.platform || item.matches('.btn[href="#downloads"]')) {
-    handleDownload(event, item);
+  } else if (item.dataset.platform) {
+    // Preserve invitation attribution without cancelling the user's native click.
+    if (fallbackCopy(code)) confirmCopy(item);
+    else copyCode(item);
   } else if (item.dataset.lang) {
     item.hash = location.hash;
     const preference = item.dataset.preference;
