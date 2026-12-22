@@ -6,7 +6,8 @@ import tempfile
 import unittest
 from threading import Event
 from unittest.mock import Mock, patch
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
 
 from scripts import build_download_pages as pages
 from scripts import sync_yandex_disk as mirror
@@ -38,6 +39,51 @@ class MemoryDisk:
 
 
 class SyncTests(unittest.TestCase):
+    @patch("scripts.sync_yandex_disk.time.sleep")
+    @patch("scripts.sync_yandex_disk.download_verified")
+    def test_timeout_imports_only_missing_files_from_public_github(self, verify, sleep):
+        path = "app:/test/DPN-1.dmg"
+        asset = installer()
+        disk = mirror.Disk("test-value")
+        for stored, error in [(False, TimeoutError()), (True, URLError(TimeoutError()))]:
+            with self.subTest(stored=stored), patch.object(disk._opener, "open", side_effect=error), \
+                    patch.object(disk, "metadata", return_value={} if stored else None), \
+                    patch.object(disk, "_request") as request:
+                request.side_effect = [
+                    None, {"method": "PUT", "href": "https://uploader.disk.yandex.net/file"},
+                    {"method": "GET", "href": "https://cloud-api.yandex.net/v1/disk/operations/abcd"},
+                    {"status": "in-progress"}, {"status": "success"},
+                ]
+                disk.upload(path, asset)
+                self.assertEqual(request.call_count, 2 if stored else 5)
+                if not stored:
+                    method, url = request.call_args_list[2].args
+                    self.assertEqual(method, "POST")
+                    self.assertEqual(parse_qs(urlsplit(url).query), {"path": [path], "url": [asset["github"]]})
+                    self.assertNotIn("test-value", url)
+
+    @patch("scripts.sync_yandex_disk.time.sleep")
+    def test_import_refuses_untrusted_hosts_and_retries_failed_operations(self, sleep):
+        disk = mirror.Disk("test-value")
+        with patch.object(disk._opener, "open") as send, patch.object(disk, "api") as api:
+            with self.assertRaises(ValueError):
+                disk.import_from_github("app:/test", "https://github.com.invalid/file")
+            api.assert_not_called()
+            for url in ("https://cloud-api.yandex.net.invalid/v1/disk/operations/test",
+                        "https://cloud-api.yandex.net@invalid.test/v1/disk/operations/test"):
+                api.return_value = {"method": "GET", "href": url}
+                with self.assertRaises(ValueError):
+                    disk.import_from_github("app:/test", installer()["github"])
+            send.assert_not_called()
+            api.return_value = {"method": "GET", "href": "https://cloud-api.yandex.net/v1/disk/operations?id=abcd"}
+            send.return_value.__enter__.return_value.read.return_value = b'{"status":"failed"}'
+            with self.assertRaises(OSError):
+                disk.import_from_github("app:/test", installer()["github"])
+            api.side_effect = HTTPError("", 403, "", {}, None)
+            with self.assertRaises(OSError) as failed:
+                disk.import_from_github("app:/test", installer()["github"])
+            self.assertNotIsInstance(failed.exception, HTTPError)
+
     def test_slow_upload_does_not_block_other_installers(self):
         second_ready = Event()
 
