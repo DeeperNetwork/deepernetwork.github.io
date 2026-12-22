@@ -4,6 +4,7 @@ import json
 import os
 import tempfile
 import unittest
+from threading import Event
 from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
@@ -37,6 +38,36 @@ class MemoryDisk:
 
 
 class SyncTests(unittest.TestCase):
+    def test_slow_upload_does_not_block_other_installers(self):
+        second_ready = Event()
+
+        def sync(disk, key, asset):
+            if key == "mac_intel":
+                self.assertTrue(second_ready.wait(timeout=5))
+            else:
+                second_ready.set()
+            return "https://disk.yandex.com/d/" + key
+
+        downloads = {"mac_intel": installer(), "mac_arm": installer(b"arm")}
+        with patch.object(mirror, "sync_one", side_effect=sync):
+            result = mirror.synchronize(Mock(), "tag1", downloads)
+        self.assertEqual(result["links"], {key: "https://disk.yandex.com/d/" + key for key in downloads})
+
+    def test_failed_platform_does_not_export_partial_links(self):
+        def sync(disk, key, asset):
+            if key == "mac_arm":
+                raise ValueError("Bad digest")
+            return "https://disk.yandex.com/d/" + key
+
+        downloads = {"mac_intel": installer(), "mac_arm": installer(b"arm")}
+        with tempfile.NamedTemporaryFile() as output, \
+                patch.dict(os.environ, YANDEX_DISK_TOKEN="test", GITHUB_OUTPUT=output.name), \
+                patch.object(mirror, "latest_downloads", return_value=("tag1", downloads)), \
+                patch.object(mirror, "sync_one", side_effect=sync):
+            with self.assertRaisesRegex(ValueError, "Bad digest"):
+                mirror.main()
+            self.assertEqual(output.read(), b"")
+
     @patch.object(mirror, "verified_yandex_share", side_effect=lambda key, url, asset: url)
     def test_reuse_unchanged_and_republish_same_name_with_new_bytes(self, verify):
         disk = MemoryDisk()
