@@ -24,7 +24,7 @@ MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
 VERSION = re.compile(r'(<em dir="ltr" data-version="([\w-]+)">)[^<]*(</em>)')
-YANDEX_CONFIG = re.compile(r'data-yandex-share="([^"]*)"\s+data-yandex-sha256="[^"]*"')
+YANDEX_CONFIG = re.compile(r'\bdata-yandex="([^"]+)" (?:href="([^"]+)" data-yandex-sha256="[0-9a-f]{64}"|hidden)')
 YANDEX_SHARE = re.compile(r"https://(?:disk\.(?:360\.)?yandex\.(?:com|ru)|yadi\.sk)/[di]/[A-Za-z0-9_-]+/?")
 
 
@@ -90,8 +90,8 @@ def replace_markers(html, pattern, values):
     return result
 
 
-def verified_yandex_apk(share_url, android):
-    if not share_url or share_url.startswith(OFFICIAL):
+def verified_yandex_share(key, share_url, installer):
+    if not share_url:
         return None
     share_url = re.split(r"[?#]", share_url.strip(), maxsplit=1)[0]
     if YANDEX_SHARE.fullmatch(share_url):
@@ -102,27 +102,50 @@ def verified_yandex_apk(share_url, android):
             with urlopen(request, timeout=20) as response:
                 metadata = json.load(response)
             if (isinstance(metadata, dict) and metadata.get("type") == "file" and metadata.get("file")
-                    and str(metadata.get("name", "")).lower().endswith(".apk")
-                    and metadata.get("size") == android["size"] and metadata.get("sha256") == android["sha256"]):
+                    and str(metadata.get("name", "")).lower().endswith("." + FORMATS[key].lower())
+                    and metadata.get("size") == installer["size"]
+                    and metadata.get("sha256") == installer["sha256"]):
                 return share_url
         except (OSError, HTTPException, ValueError) as error:
-            print(f"Yandex Disk lookup failed: {error}", file=sys.stderr)
-    print("No matching public APK on Yandex Disk. Using GitHub Releases.", file=sys.stderr)
+            print(f"Yandex Disk lookup failed for {key}: {error}", file=sys.stderr)
+    print(f"No matching public file for {key} on Yandex Disk. Using GitHub Releases.", file=sys.stderr)
     return None
 
 
-def render(html, downloads, russian, android_share=None):
+def verified_yandex_shares(template, downloads):
+    defaults = dict(YANDEX_CONFIG.findall(template))
+
+    def verify(key):
+        url = os.environ.get(f"RU_{key.upper()}_YANDEX_DISK_URL") or unescape(defaults.get(key, ""))
+        return key, verified_yandex_share(key, url, downloads[key])
+
+    with ThreadPoolExecutor(max_workers=len(downloads)) as workers:
+        shares = dict(workers.map(verify, downloads))
+    print(f"Verified {sum(bool(url) for url in shares.values())}/{len(downloads)} Yandex Disk backups.")
+    return shares
+
+
+def render(html, downloads, russian, shares=None):
     links = {key: a["github"] for key, a in downloads.items()}
     versions = {}
     if russian:
-        # All primary installer links are native GitHub links. Disk is an optional APK mirror.
-        android = downloads["android"]
-        share = escape(android_share or "", quote=True)
-        digest = android["sha256"] if android_share else ""
-        config = f'data-yandex-share="{share}" data-yandex-sha256="{digest}"'
-        html, count = YANDEX_CONFIG.subn(lambda _: config, html)
-        if count != 1:
-            raise ValueError("Expected one Yandex Disk configuration on the Russian Android button")
+        # A stale or unavailable mirror must only affect its own backup button.
+        pending = set(downloads)
+
+        def disk_link(match):
+            key = match[1]
+            if key not in pending:
+                raise ValueError(f"Unexpected or duplicate Yandex Disk marker: {key}")
+            pending.remove(key)
+            share = (shares or {}).get(key)
+            if not share:
+                return f'data-yandex="{key}" hidden'
+            digest = downloads[key]["sha256"]
+            return f'data-yandex="{key}" href="{escape(share, quote=True)}" data-yandex-sha256="{digest}"'
+
+        html = YANDEX_CONFIG.sub(disk_link, html)
+        if pending:
+            raise ValueError(f"Missing Yandex Disk markers: {sorted(pending)}")
         # The reference cards show the three-part app version and decimal megabytes.
         short = {key: ".".join(a["version"].split("+")[0].split(".")[:3]) for key, a in downloads.items()}
         for key in ("windows", "linux", "android"):
@@ -194,12 +217,8 @@ def main():
     for name in ("index.html", "ru/index.html"):
         template = (ROOT / name).read_bytes().decode()
         russian = name.startswith("ru/")
-        share = None
-        if russian:
-            mirror = YANDEX_CONFIG.search(template)
-            configured = os.environ.get("RU_ANDROID_YANDEX_DISK_URL") or (unescape(mirror[1]) if mirror else "")
-            share = verified_yandex_apk(configured, downloads["android"])
-        html = render(template, downloads, russian, share)
+        shares = verified_yandex_shares(template, downloads) if russian else None
+        html = render(template, downloads, russian, shares)
         if russian and mirror_output:
             # The GitHub revision changes on unrelated pushes. Keep the mirror content-based.
             write_sourcecraft_site(mirror_output, html)

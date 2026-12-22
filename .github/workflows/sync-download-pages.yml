@@ -36,6 +36,10 @@ jobs:
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
+          RU_WINDOWS_YANDEX_DISK_URL: ${{ vars.RU_WINDOWS_YANDEX_DISK_URL }}
+          RU_MAC_ARM_YANDEX_DISK_URL: ${{ vars.RU_MAC_ARM_YANDEX_DISK_URL }}
+          RU_MAC_INTEL_YANDEX_DISK_URL: ${{ vars.RU_MAC_INTEL_YANDEX_DISK_URL }}
+          RU_LINUX_YANDEX_DISK_URL: ${{ vars.RU_LINUX_YANDEX_DISK_URL }}
           RU_ANDROID_YANDEX_DISK_URL: ${{ vars.RU_ANDROID_YANDEX_DISK_URL }}
         run: |
           site="$RUNNER_TEMP/site"
