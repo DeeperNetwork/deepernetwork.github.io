@@ -51,52 +51,101 @@ if (card) {
 
 const iphone = /iPhone|iPod/i.test(navigator.userAgent);
 
-// Keep every #downloads link as a native anchor, including the mobile header and bar.
-// GitHub never waits for the optional Disk mirror or for clipboard permissions.
-async function prepareDiskDownload(disk) {
-  const share = disk.href;
+// Disk shares are identifiers only. Never navigate to the web viewer.
+async function diskUrl(link) {
   const metadata = new URL("https://cloud-api.yandex.net/v1/disk/public/resources");
-  metadata.searchParams.set("public_key", share);
+  metadata.searchParams.set("public_key", link.dataset.yandexShare);
   metadata.searchParams.set("fields", "file,sha256");
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  const timeout = setTimeout(() => controller.abort(), 3500);
   try {
     const response = await fetch(metadata, {
       signal: controller.signal, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
     });
-    if (!response.ok) return;
+    if (!response.ok) return null;
     const file = await response.json();
-    if (file.sha256 !== disk.dataset.yandexSha256) {
-      disk.hidden = true;
-      disk.removeAttribute("href");
-      return;
+    if (file.sha256 !== link.dataset.yandexSha256) {
+      link.hidden = true;
+      link.removeAttribute("href");
+      return null;
     }
-    if (/^https:\/\/(?:[a-z0-9-]+\.)+yandex\.(?:ru|net|com)\//i.test(file.file)) {
-      disk.href = file.file;
-      // Signed download links expire. A later click can still open the public Disk page.
-      const expires = Date.now() + 60000;
-      disk.addEventListener("click", () => {
-        if (Date.now() >= expires) disk.href = share;
-      });
-      setTimeout(() => { disk.href = share; }, 60000);
-    }
+    return /^https:\/\/downloader\.disk\.yandex\.(?:ru|net|com)\/disk\//i.test(file.file) ? file.file : null;
   } catch {
-    // The build already verified the public share. Keep its normal browser link.
+    return null;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-if (window.IntersectionObserver && window.fetch && window.AbortController) {
-  const observer = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-      if (!isIntersecting) continue;
-      observer.unobserve(target);
-      prepareDiskDownload(target);
+function enableDiskDownload(link) {
+  let pending;
+  let expires = 0;
+  const ready = () => Date.now() < expires;
+  function prepare() {
+    if (link.hidden || ready()) return;
+    if (!pending) {
+      pending = diskUrl(link).then(url => {
+        if (url) {
+          link.href = url;
+          expires = Date.now() + 60000;
+          setTimeout(() => { if (!ready()) link.href = "#downloads"; }, 60000);
+        }
+      }).finally(() => { pending = null; });
     }
-  }, { rootMargin: "160px" });
-  for (const disk of document.querySelectorAll("a[data-yandex][href][data-yandex-sha256]")) {
-    observer.observe(disk);
+    return pending;
+  }
+
+  link.href = "#downloads";
+  link.hidden = false;
+  link.addEventListener("pointerenter", prepare);
+  link.addEventListener("focus", prepare);
+  link.addEventListener("click", async event => {
+    // A warm link uses the browser's native click, including on mobile.
+    if (link.hasAttribute("aria-busy")) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    const card = link.closest(".dl");
+    card.querySelector(".disk-status")?.remove();
+    if (ready()) return;
+    event.preventDefault();
+    link.setAttribute("aria-busy", "true");
+    const status = document.createElement("div");
+    status.className = "disk-status";
+    status.setAttribute("role", "status");
+    status.textContent = "Готовим загрузку…";
+    card.append(status);
+    await prepare();
+    link.removeAttribute("aria-busy");
+    if (!ready()) {
+      status.textContent = link.hidden
+        ? "Эта копия недоступна. Скачайте файл с GitHub."
+        : "Яндекс Диск не отвечает. Попробуйте ещё раз или скачайте файл с GitHub.";
+      return;
+    }
+    status.remove();
+    // A cold or expired link completes the same click, without opening a new tab.
+    const download = document.createElement("a");
+    download.href = link.href;
+    download.referrerPolicy = "no-referrer";
+    download.click();
+  });
+
+  if (window.IntersectionObserver) {
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        observer.disconnect();
+        prepare();
+      }
+    }, { rootMargin: "160px" });
+    observer.observe(link);
+  }
+}
+
+if (window.fetch && window.AbortController) {
+  for (const link of document.querySelectorAll("a[data-yandex-share][data-yandex-sha256]")) {
+    enableDiskDownload(link);
   }
 }
 

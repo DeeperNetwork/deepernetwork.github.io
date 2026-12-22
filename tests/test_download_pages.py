@@ -67,7 +67,7 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertFalse((mirror / "site/download-v8/analytics.js").exists())
             for html in (primary, secondary):
                 for key, asset in published_downloads(release, raw).items():
-                    self.assertIn(f'data-yandex="{key}" href="https://disk.yandex.com/d/{key}" '
+                    self.assertIn(f'data-yandex="{key}" hidden data-yandex-share="https://disk.yandex.com/d/{key}" '
                                   f'data-yandex-sha256="{asset["sha256"]}"', html)
                 self.assertIn('data-version="android">5.1.4 · APK', html)
 
@@ -98,7 +98,7 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertNotIn(base + "dpn/", page)
             self.assertNotIn("../", page)
             self.assertNotIn("analytics.js", page)
-            self.assertIn(f'data-yandex="android" href="{share}"', page)
+            self.assertIn(f'data-yandex="android" hidden data-yandex-share="{share}"', page)
             self.assertEqual(re.findall(r'data-download="[^"]+" href="[^"]+"', page),
                              re.findall(r'data-download="[^"]+" href="[^"]+"', original))
             assets = re.findall(r'(?:src|poster)="([^"]+)"|<link rel="(?:stylesheet|icon)" href="([^"]+)"', page)
@@ -134,7 +134,7 @@ class DownloadPagesTests(unittest.TestCase):
             if russian:
                 self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
                 self.assertEqual(len(re.findall(r'data-yandex="[^"]+" hidden', new)), 5)
-                self.assertNotIn('href="https://disk.yandex.', new)
+                self.assertNotIn("data-yandex-share", new)
                 self.assertNotIn(OFFICIAL, new)
                 self.assertNotIn("storage.yandexcloud.net/dpn-android-download-ru", new)
                 cards = new.split('<div class="dls">')[1].split('<div class="trust3">')[0]
@@ -158,11 +158,12 @@ class DownloadPagesTests(unittest.TestCase):
             card = cards.split(f'class="dl" data-os="{os_name}"', 1)[1].split("</div>", 1)[0]
             self.assertIn(f'data-download="{key}" href="{asset["github"]}"', card)
             self.assertIn(f'data-platform="{key.replace("_", "-")}-yandex" data-yandex="{key}" '
-                          f'href="{share}" data-yandex-sha256="{asset["sha256"]}" referrerpolicy="no-referrer"', card)
+                          f'hidden data-yandex-share="{share}" data-yandex-sha256="{asset["sha256"]}" referrerpolicy="no-referrer"', card)
             self.assertEqual(page.count(share), 1)
             self.assertNotIn(share, backups)
             self.assertEqual(page.count(asset["github"]), 1)
         self.assertIn(f'href="https://github.com/{REPOSITORY}/releases/latest"', backups)
+        self.assertNotIn('href="https://disk.yandex.', page)
         self.assertNotIn("disk.yandex", render((ROOT / "index.html").read_text(), downloads, False, shares))
         without_mirror = render(page, downloads, True)
         self.assertEqual(page, render(without_mirror, downloads, True, shares))
@@ -178,7 +179,8 @@ class DownloadPagesTests(unittest.TestCase):
                         "file": "https://downloader.disk.yandex.ru/disk/temporary"}
             with patch("scripts.build_download_pages.urlopen", return_value=io.BytesIO(json.dumps(metadata).encode())):
                 self.assertEqual(verified_yandex_share(key, share + "?utm_source=share", asset), share)
-            for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"name": "fake.zip"}, {"file": ""}):
+            for change in ({"sha256": "b" * 64}, {"size": 1}, {"type": "dir"}, {"name": "fake.zip"},
+                           {"file": ""}, {"file": "https://disk.yandex.com/d/viewer"}):
                 response = io.BytesIO(json.dumps({**metadata, **change}).encode())
                 with self.subTest(key=key, change=change), patch("scripts.build_download_pages.urlopen", return_value=response):
                     self.assertIsNone(verified_yandex_share(key, share, asset))
@@ -193,7 +195,7 @@ class DownloadPagesTests(unittest.TestCase):
     def test_one_stale_mac_share_does_not_disable_other_backups(self, log):
         downloads = published_downloads(*fixture())
         ru = (ROOT / "ru/index.html").read_text()
-        urls = dict(re.findall(r'data-yandex="([^"]+)" href="([^"]+)"', ru))
+        urls = dict(re.findall(r'data-yandex="([^"]+)" hidden data-yandex-share="([^"]+)"', ru))
         self.assertEqual(set(urls), set(downloads))
         self.assertEqual(len(set(urls.values())), 5)
         urls["linux"] = "https://disk.yandex.com/d/new-linux"

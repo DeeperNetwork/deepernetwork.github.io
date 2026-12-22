@@ -1,6 +1,6 @@
 # DPN download pages
 
-GitHub Actions publishes the English and Russian pages from the [latest DPN release](https://github.com/DeeperNetwork/dpn-app/releases/latest). The release mirror checks the official catalog at 00:17, 06:17, 12:17 and 18:17 UTC. The site checks the published manifest 30 minutes later. A push to `main` or a manual **Sync DPN download pages** run also builds and deploys the site.
+GitHub Actions publishes the English and Russian pages from the [latest DPN release](https://github.com/DeeperNetwork/dpn-app/releases/latest). The release mirror checks the official catalog at 00:17, 06:17, 12:17 and 18:17 UTC. The site checks the latest stable GitHub release every hour at minute 47 UTC, including 30 minutes after each scheduled catalog check. A push to `main` or a manual **Sync DPN download pages** run also builds and deploys the site.
 
 The [Russian page](https://deepernetwork.github.io/ru/) uses the [official Russian download page](https://dpn.deeper.network/ru/download) design. Its images, fonts and quick-start video are served with the page. The checked-in HTML also works for local previews. At build time, `data-download` marks installer links and `data-version` marks the device card details. The build validates the published digests, sizes and installer URLs before deploying both pages together.
 
@@ -8,21 +8,15 @@ Pull requests build a `dpn-download-preview` artifact in GitHub Actions. Downloa
 
 All Russian «Скачать DPN» shortcuts scroll to the platform cards. The device's card appears first. Windows, both Mac architectures, Linux and Android APK links go directly to the verified GitHub release, including when JavaScript is disabled. The build checks the original catalog URL against the manifest and probes the five GitHub downloads.
 
-Each installer also has a separate Yandex Disk link. The build verifies the file type, size and SHA-256 against that platform's GitHub release. An unavailable or outdated backup is hidden independently. The other installers remain available. The public Disk links work without JavaScript. As each option approaches the viewport, the browser requests a temporary download URL in the background. A matching digest enables direct download for one minute. A mismatch hides the option. If the request fails, the public Disk page remains available. GitHub links never wait for Disk or clipboard access.
+The Yandex buttons use the public share as an identifier. When a button nears the viewport, the browser requests a signed file URL from Yandex without sending cookies or a referrer. The SHA-256 must match the published installer. A click with a fresh URL goes directly to the file. If the URL is missing or expired, the same click obtains a new one. A lookup failure shows an inline retry message and leaves the GitHub links usable. With JavaScript disabled, the primary GitHub links remain available.
 
 ### Refresh Yandex Disk backups
 
-The workflow verifies existing public shares. When publishing a new version, upload the changed installers to Yandex Disk, enable read-only sharing with downloads allowed, and copy the public file links. Update the corresponding `data-yandex` links and SHA-256 values in `ru/index.html` or override each link with a GitHub Actions repository variable. Use the public share URL without a temporary download signature.
+The first job of [Sync DPN download pages](https://github.com/DeeperNetwork/deepernetwork.github.io/actions/workflows/sync-download-pages.yml) runs on `main` and uses the [Yandex Disk application folder](https://yandex.ru/dev/yandex-360/disk/rest/ru/concepts/app-folders). It stores each installer at `app:/<platform>-<sha256>/<original filename>`. Matching files and public links are reused. Each new file is downloaded from the published GitHub release, checked against the manifest and release digest, uploaded without overwriting any existing file, and verified before publication. Only the five individual installers are shared publicly. The job passes the public URLs and release tag to the page builder. It never exports the temporary file URLs.
 
-| Installer | Repository variable |
-| --- | --- |
-| Windows | `RU_WINDOWS_YANDEX_DISK_URL` |
-| Mac Apple Silicon | `RU_MAC_ARM_YANDEX_DISK_URL` |
-| Mac Intel | `RU_MAC_INTEL_YANDEX_DISK_URL` |
-| Linux | `RU_LINUX_YANDEX_DISK_URL` |
-| Android | `RU_ANDROID_YANDEX_DISK_URL` |
+Both sites use the same release. The production build rechecks the tag, share URLs, file types, sizes and digests. If any check fails, the current sites stay live. The next scheduled run retries. For an immediate retry, run the workflow on `main`. Preview builds run without upload credentials and use matching public shares from the checked-in template or local `RU_<PLATFORM>_YANDEX_DISK_URL` overrides.
 
-Run **Sync DPN download pages** on `main` to check the new shares immediately or wait for the next scheduled build. The workflow reads public links and needs no write access to the Disk account.
+The `yandex-disk` GitHub environment restricts `YANDEX_DISK_TOKEN` to the main branch. Renew the Yandex OAuth grant for **DPN Release Sync** with only `cloud_api:disk.app_folder` before it expires, then use `gh secret set YANDEX_DISK_TOKEN --env yandex-disk` and run the workflow. Keep the same application to reuse its folder. Disk retains previous versions and existing manual shares, so monitor the free storage quota.
 
 On desktop, a locally generated QR code links to the build's published Russian page (`og:url`) with the invitation and registration codes. The encoder is the unmodified `dist/qrcode.js` from `qrcode-generator@2.0.4` under `ru/download-v8/vendor/`. A supplied `?code=` switches the page to the official invitation text. The official site links to `/ru/#video-guide` to open the walkthrough on this page. Official download analytics and code attribution run only on the published GitHub origin.
 

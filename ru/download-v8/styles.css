@@ -535,6 +535,8 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
 .dl[data-os="mac"] .acts a[data-download] { padding-inline: 4px; font-size: 13px }
 .dl[data-os="mac"] .acts a[data-yandex] { grid-column: 1 / -1 }
 .dl .acts a[hidden] { display: none }
+.dl .acts a[aria-busy] { cursor: progress; opacity: .72 }
+.dl .disk-status { grid-column: 1 / -1; color: var(--body); font-size: 13px; line-height: 1.4 }
 @media (max-width: 820px) {
   #downloads { padding-top: 24px }
   #downloads > .wrap > .head { margin-bottom: 24px }
