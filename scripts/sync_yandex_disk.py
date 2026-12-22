@@ -15,7 +15,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 from scripts.build_download_pages import latest_downloads, verified_yandex_share
 
 DISK = "https://cloud-api.yandex.net/v1/disk/resources"
-UPLOAD_HOST = re.compile(r"https://(?:[a-z0-9-]+\.)+yandex\.(?:net|ru|com)/", re.I)
+UPLOAD_HOST = re.compile(r"https://(?:[a-z0-9-]+\.)+yandex\.(?:net|ru|com)(?::443)?/", re.I)
 
 
 class NoRedirects(HTTPRedirectHandler):

@@ -106,13 +106,15 @@ class SyncTests(unittest.TestCase):
             self.assertTrue(request.full_url.startswith(mirror.DISK + "?"))
             self.assertNotIn("test-value", request.full_url)
             with patch.object(mirror, "download_verified"), patch.object(disk, "api") as api:
-                api.return_value = {"method": "PUT", "href": "https://uploader.disk.yandex.net/test"}
                 send.return_value.__enter__.return_value.status = 201
-                disk.upload(path, installer())
-                self.assertIsNone(send.call_args.args[0].get_header("Authorization"))
-                api.return_value = {"method": "PUT", "href": "https://yandex.net.invalid/test"}
-                with self.assertRaises(ValueError):
+                for host in ("uploader.disk.yandex.net", "uploader1d.dst.yandex.net:443"):
+                    api.return_value = {"method": "PUT", "href": f"https://{host}/upload-target/test"}
                     disk.upload(path, installer())
+                    self.assertIsNone(send.call_args.args[0].get_header("Authorization"))
+                for host in ("yandex.net.invalid", "uploader.disk.yandex.net:8443", "u.yandex.net:443@invalid.test"):
+                    api.return_value = {"method": "PUT", "href": f"https://{host}/upload-target/test"}
+                    with self.assertRaises(ValueError):
+                        disk.upload(path, installer())
 
     @patch.object(pages, "verified_yandex_share", return_value=None)
     def test_missing_public_file_blocks_production_deploy(self, verify):
