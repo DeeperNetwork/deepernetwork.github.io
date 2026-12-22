@@ -1,4 +1,4 @@
-"""Mirror the verified GitHub release into Yandex Disk's app folder, one file at a time."""
+"""Mirror the verified GitHub release into Yandex Disk's app folder."""
 
 import hashlib
 import json
@@ -7,6 +7,7 @@ import re
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
 from urllib.error import HTTPError
 from urllib.parse import urlencode
@@ -103,13 +104,12 @@ def sync_one(disk, key, installer):
 
 
 def synchronize(disk, tag, downloads):
-    links = {}
-    for key, installer in downloads.items():
+    def sync_with_retry(key):
         for attempt in range(4):
             try:
-                links[key] = sync_one(disk, key, installer)
+                share = sync_one(disk, key, downloads[key])
                 print(f"{key}: verified public backup", flush=True)
-                break
+                return key, share
             except (OSError, HTTPException) as error:
                 status = getattr(error, "code", None)
                 # Do not log signed upload/download URLs or authorization headers.
@@ -117,6 +117,11 @@ def synchronize(disk, tag, downloads):
                 if status in (401, 403, 413, 507) or attempt == 3:
                     raise RuntimeError(f"Yandex synchronization failed for {key}") from None
                 time.sleep(3 * 2**attempt)
+
+    # Each installer has its own path. A slow upload can retry while others finish.
+    # Collect every result before exporting any links to the page builder.
+    with ThreadPoolExecutor(max_workers=3) as workers:
+        links = dict(workers.map(sync_with_retry, downloads))
     return {"tag": tag, "links": links}
 
 
