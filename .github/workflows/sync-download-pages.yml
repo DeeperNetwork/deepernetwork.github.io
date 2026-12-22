@@ -2,7 +2,7 @@ name: Sync DPN download pages
 
 on:
   schedule:
-    - cron: '47 */6 * * *'
+    - cron: '47 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,8 +16,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  yandex:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    environment: yandex-disk
+    outputs:
+      mirror: ${{ steps.sync.outputs.mirror }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Test the release and Disk integration
+        run: python3 -m unittest discover -s tests -v
+      - name: Sync verified release assets into the Yandex application folder
+        id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YANDEX_DISK_TOKEN: ${{ secrets.YANDEX_DISK_TOKEN }}
+        run: python3 -m scripts.sync_yandex_disk
+
   build:
-    if: github.ref == 'refs/heads/main' || github.event_name == 'pull_request'
+    needs: yandex
+    if: >-
+      !cancelled() && (github.event_name == 'pull_request' ||
+        (github.ref == 'refs/heads/main' && needs.yandex.result == 'success'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -31,17 +56,17 @@ jobs:
         with:
           persist-credentials: false
       - name: Test platform mappings and page templates
+        if: github.event_name == 'pull_request'
         run: python3 -m unittest discover -s tests -v
       - name: Build and check both download pages
         id: build
         env:
           GH_TOKEN: ${{ github.token }}
-          RU_WINDOWS_YANDEX_DISK_URL: ${{ vars.RU_WINDOWS_YANDEX_DISK_URL }}
-          RU_MAC_ARM_YANDEX_DISK_URL: ${{ vars.RU_MAC_ARM_YANDEX_DISK_URL }}
-          RU_MAC_INTEL_YANDEX_DISK_URL: ${{ vars.RU_MAC_INTEL_YANDEX_DISK_URL }}
-          RU_LINUX_YANDEX_DISK_URL: ${{ vars.RU_LINUX_YANDEX_DISK_URL }}
-          RU_ANDROID_YANDEX_DISK_URL: ${{ vars.RU_ANDROID_YANDEX_DISK_URL }}
+          DPN_DISK_MIRROR: ${{ needs.yandex.outputs.mirror }}
         run: |
+          if [[ "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            : "${DPN_DISK_MIRROR:?Missing verified installer links}"
+          fi
           site="$RUNNER_TEMP/site"
           python3 scripts/build_download_pages.py "$site" --sourcecraft "$RUNNER_TEMP/sourcecraft"
           english=$(sha256sum "$site/index.html" | cut -d' ' -f1)

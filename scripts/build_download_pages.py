@@ -24,7 +24,10 @@ MAC_ARCHES = {"arm-64": "mac_arm", "x86-64": "mac_intel"}
 FORMATS = {"windows": "EXE", "mac_arm": "DMG", "mac_intel": "DMG", "linux": "DEB", "android": "APK"}
 HREF = re.compile(r'(\bdata-download="([\w-]+)"\s+href=")[^"]*(")')
 VERSION = re.compile(r'(<em dir="ltr" data-version="([\w-]+)">)[^<]*(</em>)')
-YANDEX_CONFIG = re.compile(r'\bdata-yandex="([^"]+)" (?:href="([^"]+)" data-yandex-sha256="[0-9a-f]{64}"|hidden)')
+YANDEX_CONFIG = re.compile(
+    r'\bdata-yandex="([^"]+)" hidden(?: data-yandex-share="([^"]+)" data-yandex-sha256="[0-9a-f]{64}")?'
+    r'(?= referrerpolicy="no-referrer")'
+)
 YANDEX_SHARE = re.compile(r"https://(?:disk\.(?:360\.)?yandex\.(?:com|ru)|yadi\.sk)/[di]/[A-Za-z0-9_-]+/?")
 
 
@@ -68,11 +71,18 @@ def published_downloads(release, raw):
             raise ValueError(f"Published size or digest mismatch for {name}")
         downloads[key] = {
             "github": f"https://github.com/{REPOSITORY}/releases/download/{tag}/{quote(name, safe='')}",
-            "official": asset["url"], "version": version, "size": asset["size"], "sha256": asset["sha256"],
+            "name": name, "official": asset["url"], "version": version, "size": asset["size"], "sha256": asset["sha256"],
         }
     if downloads.keys() != FORMATS.keys():
         raise ValueError(f"Missing platform installers: {sorted(FORMATS.keys() - downloads.keys())}")
     return downloads
+
+
+def latest_downloads():
+    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPOSITORY}/releases/latest"]))
+    manifest_url = next(a["browser_download_url"] for a in release["assets"] if a["name"] == "download-manifest.json")
+    with urlopen(manifest_url, timeout=30) as response:
+        return release["tag_name"], published_downloads(release, response.read())
 
 
 def replace_markers(html, pattern, values):
@@ -101,7 +111,8 @@ def verified_yandex_share(key, share_url, installer):
         try:
             with urlopen(request, timeout=20) as response:
                 metadata = json.load(response)
-            if (isinstance(metadata, dict) and metadata.get("type") == "file" and metadata.get("file")
+            if (isinstance(metadata, dict) and metadata.get("type") == "file"
+                    and re.match(r"https://downloader\.disk\.yandex\.(?:ru|com|net)/disk/", str(metadata.get("file", "")))
                     and str(metadata.get("name", "")).lower().endswith("." + FORMATS[key].lower())
                     and metadata.get("size") == installer["size"]
                     and metadata.get("sha256") == installer["sha256"]):
@@ -112,16 +123,21 @@ def verified_yandex_share(key, share_url, installer):
     return None
 
 
-def verified_yandex_shares(template, downloads):
+def verified_yandex_shares(template, downloads, synced=None):
     defaults = dict(YANDEX_CONFIG.findall(template))
 
     def verify(key):
-        url = os.environ.get(f"RU_{key.upper()}_YANDEX_DISK_URL") or unescape(defaults.get(key, ""))
+        if synced is None:
+            url = os.environ.get(f"RU_{key.upper()}_YANDEX_DISK_URL") or unescape(defaults.get(key, ""))
+        else:
+            url = synced[key]
         return key, verified_yandex_share(key, url, downloads[key])
 
     with ThreadPoolExecutor(max_workers=len(downloads)) as workers:
         shares = dict(workers.map(verify, downloads))
     print(f"Verified {sum(bool(url) for url in shares.values())}/{len(downloads)} Yandex Disk backups.")
+    if synced is not None and not all(shares.values()):
+        raise ValueError("A synchronized Yandex installer did not pass public verification")
     return shares
 
 
@@ -141,7 +157,7 @@ def render(html, downloads, russian, shares=None):
             if not share:
                 return f'data-yandex="{key}" hidden'
             digest = downloads[key]["sha256"]
-            return f'data-yandex="{key}" href="{escape(share, quote=True)}" data-yandex-sha256="{digest}"'
+            return f'data-yandex="{key}" hidden data-yandex-share="{escape(share, quote=True)}" data-yandex-sha256="{digest}"'
 
         html = YANDEX_CONFIG.sub(disk_link, html)
         if pending:
@@ -201,10 +217,13 @@ def main():
     for directory in (output, mirror_output):
         if directory and directory.exists() and (not directory.is_dir() or any(directory.iterdir())):
             parser.error(f"Choose an empty directory for the generated site: {directory}")
-    release = json.loads(subprocess.check_output(["gh", "api", f"repos/{REPOSITORY}/releases/latest"]))
-    manifest_url = next(a["browser_download_url"] for a in release["assets"] if a["name"] == "download-manifest.json")
-    with urlopen(manifest_url, timeout=30) as response:
-        downloads = published_downloads(release, response.read())
+    tag, downloads = latest_downloads()
+    synced = None
+    if os.environ.get("DPN_DISK_MIRROR"):
+        mirror = json.loads(os.environ["DPN_DISK_MIRROR"])
+        if mirror["tag"] != tag or set(mirror["links"]) != set(downloads):
+            raise ValueError("GitHub release changed during Yandex sync. Rebuild before deploying.")
+        synced = mirror["links"]
     urls = {a["github"]: a["size"] for a in downloads.values()}
     with ThreadPoolExecutor(max_workers=len(urls)) as workers:
         list(workers.map(probe, urls.items()))
@@ -217,7 +236,7 @@ def main():
     for name in ("index.html", "ru/index.html"):
         template = (ROOT / name).read_bytes().decode()
         russian = name.startswith("ru/")
-        shares = verified_yandex_shares(template, downloads) if russian else None
+        shares = verified_yandex_shares(template, downloads, synced) if russian else None
         html = render(template, downloads, russian, shares)
         if russian and mirror_output:
             # The GitHub revision changes on unrelated pushes. Keep the mirror content-based.
@@ -225,7 +244,7 @@ def main():
         if revision:
             html += f"\n<!-- Site revision {revision} -->\n"
         (output / name).write_bytes(html.encode())
-    print(f"Built both pages for {release['tag_name']}. Verified {len(urls)} download URLs.")
+    print(f"Built both pages for {tag}. Verified {len(urls)} download URLs.")
 
 
 if __name__ == "__main__":

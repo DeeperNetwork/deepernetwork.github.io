@@ -84,7 +84,7 @@
     if (item.dataset.lang) report("language_change", item, { language: item.dataset.lang, previous_language: language });
     if (item.dataset.shop) report("shop_click", item);
     if (item.matches(".rev")) report("review_click", item, { url: item.href });
-    if (item.getAttribute("href") === "#downloads") {
+    if (!variant && item.getAttribute("href") === "#downloads") {
       report("download_button_click", item);
     }
   });

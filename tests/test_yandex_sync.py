@@ -1,0 +1,127 @@
+import hashlib
+import io
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
+
+from scripts import build_download_pages as pages
+from scripts import sync_yandex_disk as mirror
+
+
+def installer(version=b"first"):
+    return {
+        "name": "DPN-3.1.0-mac-arm.dmg", "size": len(version), "sha256": hashlib.sha256(version).hexdigest(),
+        "github": "https://github.com/DeeperNetwork/dpn-app/releases/download/v3/DPN-3.1.0-mac-arm.dmg",
+    }
+
+
+class MemoryDisk:
+    def __init__(self):
+        self.files = {}
+        self.puts = []
+        self.published = []
+
+    def upload(self, path, asset):
+        self.puts.append(path)
+        self.files[path] = dict(type="file", size=asset["size"], sha256=asset["sha256"])
+
+    def publish(self, path):
+        self.published.append(path)
+        self.files[path]["public_url"] = "https://disk.yandex.com/d/share" + str(len(self.published))
+
+    def metadata(self, path):
+        return self.files.get(path)
+
+
+class SyncTests(unittest.TestCase):
+    @patch.object(mirror, "verified_yandex_share", side_effect=lambda key, url, asset: url)
+    def test_reuse_unchanged_and_republish_same_name_with_new_bytes(self, verify):
+        disk = MemoryDisk()
+        first = installer()
+        second = installer(b"other")
+        one = mirror.sync_one(disk, "mac_arm", first)
+        self.assertEqual(one, mirror.sync_one(disk, "mac_arm", first))
+        two = mirror.sync_one(disk, "mac_arm", second)
+        self.assertNotEqual(one, two)
+        self.assertEqual(len(set(disk.puts)), 2)
+        self.assertEqual(disk.published, disk.puts)
+        for path in disk.puts:
+            self.assertTrue(path.startswith("app:/mac_arm-"))
+            self.assertTrue(path.endswith("/" + first["name"]))
+        self.assertEqual(verify.call_count, 3)
+        self.assertEqual(disk.files[disk.puts[0]]["public_url"], one)
+
+    def test_bad_upload_never_becomes_public(self):
+        disk = MemoryDisk()
+        disk.upload = lambda path, data: disk.files.update({path: dict(type="file", size=5, sha256="0" * 64)})
+        with self.assertRaises(ValueError):
+            mirror.sync_one(disk, "mac_arm", installer())
+        self.assertFalse(disk.published)
+
+    @patch("scripts.sync_yandex_disk.time.sleep")
+    @patch.object(mirror, "verified_yandex_share", side_effect=[None, "https://disk.yandex.com/d/share1"])
+    def test_retry_reuses_verified_upload(self, verify, sleep):
+        disk = MemoryDisk()
+        result = mirror.synchronize(disk, "tag1", {"mac_arm": installer()})
+        self.assertEqual(result["links"]["mac_arm"], "https://disk.yandex.com/d/share1")
+        self.assertEqual(len(disk.puts), 1)
+        self.assertEqual(len(disk.published), 1)
+        sleep.assert_called_once()
+
+    @patch("scripts.sync_yandex_disk.time.sleep")
+    def test_auth_failure_is_fatal_and_signed_urls_are_not_logged(self, sleep):
+        disk = Mock()
+        disk.metadata.side_effect = HTTPError("https://example.invalid/?private=secret", 401, "", {}, None)
+        with patch("sys.stderr", new_callable=io.StringIO) as stderr, self.assertRaises(RuntimeError):
+            mirror.synchronize(disk, "tag1", {"mac_arm": installer()})
+        self.assertNotIn("secret", stderr.getvalue())
+        sleep.assert_not_called()
+        disk.upload.assert_not_called()
+
+    def test_github_file_is_verified_before_upload(self):
+        for payload in (b"first", b"other", b"first-long", b"fir"):
+            response = io.BytesIO(payload)
+            response.status = 200
+            response.geturl = lambda: "https://release-assets.githubusercontent.com/file"
+            with self.subTest(payload=payload), patch.object(mirror, "urlopen", return_value=response):
+                stream = io.BytesIO()
+                if payload == b"first":
+                    mirror.download_verified(installer(), stream)
+                    self.assertEqual(stream.getvalue(), payload)
+                else:
+                    with self.assertRaises(ValueError):
+                        mirror.download_verified(installer(), stream)
+
+    def test_disk_token_is_only_used_for_the_api(self):
+        disk = mirror.Disk("test-value")
+        path = "app:/test/DPN-1.dmg"
+        with patch.object(disk._opener, "open") as send:
+            send.return_value.__enter__.return_value.read.return_value = b'{"type":"file"}'
+            disk.metadata(path)
+            request = send.call_args.args[0]
+            self.assertEqual(request.get_header("Authorization"), "OAuth test-value")
+            self.assertTrue(request.full_url.startswith(mirror.DISK + "?"))
+            self.assertNotIn("test-value", request.full_url)
+            with patch.object(mirror, "download_verified"), patch.object(disk, "api") as api:
+                api.return_value = {"method": "PUT", "href": "https://uploader.disk.yandex.net/test"}
+                send.return_value.__enter__.return_value.status = 201
+                disk.upload(path, installer())
+                self.assertIsNone(send.call_args.args[0].get_header("Authorization"))
+                api.return_value = {"method": "PUT", "href": "https://yandex.net.invalid/test"}
+                with self.assertRaises(ValueError):
+                    disk.upload(path, installer())
+
+    @patch.object(pages, "verified_yandex_share", return_value=None)
+    def test_missing_public_file_blocks_production_deploy(self, verify):
+        with self.assertRaises(ValueError):
+            pages.verified_yandex_shares("", {"mac_arm": installer()}, {"mac_arm": "https://disk.yandex.com/d/id"})
+
+    def test_new_release_between_jobs_cannot_deploy_old_links(self):
+        old = json.dumps({"tag": "old", "links": {"mac_arm": "https://disk.yandex.com/d/id"}})
+        with tempfile.TemporaryDirectory() as folder, patch.dict(os.environ, {"DPN_DISK_MIRROR": old}), \
+                patch.object(pages, "latest_downloads", return_value=("new", {"mac_arm": installer()})), \
+                patch("sys.argv", ["build", folder]), self.assertRaisesRegex(ValueError, "release changed"):
+            pages.main()
