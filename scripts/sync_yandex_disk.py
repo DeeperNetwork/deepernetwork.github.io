@@ -44,7 +44,7 @@ class Disk:
 
     def metadata(self, path):
         try:
-            return self.api("GET", path, fields="type,size,sha256,public_url")
+            return self.api("GET", path, fields="type,name,size,sha256,md5,public_url")
         except HTTPError as error:
             if error.code != 404:
                 raise
@@ -116,9 +116,13 @@ def download_verified(installer, stream):
         raise ValueError("GitHub installer integrity check failed")
 
 
-def sync_one(disk, key, installer):
+def installer_path(key, installer):
     # A replacement with the same filename gets a different folder and public link.
-    path = f'app:/{key}-{installer["sha256"]}/{installer["name"]}'
+    return f'app:/{key}-{installer["sha256"]}/{installer["name"]}'
+
+
+def sync_one(disk, key, installer):
+    path = installer_path(key, installer)
     item = disk.metadata(path)
     if item is None:
         print(f"{key}: uploading verified GitHub installer", flush=True)

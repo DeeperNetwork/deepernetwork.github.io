@@ -215,3 +215,28 @@ jobs:
               sleep 8
             done
           done
+
+  retention:
+    name: Keep two Yandex installer versions per platform
+    needs: [yandex, build, deploy, sourcecraft]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' &&
+      needs.yandex.result == 'success' && needs.build.result == 'success' &&
+      needs.sourcecraft.result == 'success' &&
+      (needs.deploy.result == 'success' ||
+       (needs.deploy.result == 'skipped' && needs.build.outputs.deploy == 'false'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    environment: yandex-disk
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify recoverable GitHub copies and remove obsolete Disk installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          YANDEX_DISK_TOKEN: ${{ secrets.YANDEX_DISK_TOKEN }}
+          DPN_DISK_MIRROR: ${{ needs.yandex.outputs.mirror }}
+        run: python3 -m scripts.prune_yandex_disk --apply
