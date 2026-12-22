@@ -9,14 +9,15 @@ import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPException
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from scripts.build_download_pages import latest_downloads, verified_yandex_share
+from scripts.build_download_pages import REPOSITORY, latest_downloads, verified_yandex_share
 
 DISK = "https://cloud-api.yandex.net/v1/disk/resources"
 UPLOAD_HOST = re.compile(r"https://(?:[a-z0-9-]+\.)+yandex\.(?:net|ru|com)(?::443)?/", re.I)
+OPERATION = re.compile(r"https://cloud-api\.yandex\.net(?::443)?/v1/disk/operations(?:/|\?id=)[A-Za-z0-9_-]+")
 
 
 class NoRedirects(HTTPRedirectHandler):
@@ -32,9 +33,14 @@ class Disk:
 
     def api(self, method, path, operation="", **params):
         url = DISK + operation + "?" + urlencode({"path": path, **params})
+        return self._request(method, url)
+
+    def _request(self, method, url):
+        if not (url.startswith(DISK) or (method == "GET" and OPERATION.fullmatch(url))):
+            raise ValueError("Unexpected Disk API endpoint")
         req = Request(url, method=method, headers={"Authorization": "OAuth " + self._token})
         with self._opener.open(req, timeout=30) as response:
-            return json.load(response) if method == "GET" else None
+            return json.load(response) if method in ("GET", "POST") else None
 
     def metadata(self, path):
         try:
@@ -60,9 +66,37 @@ class Disk:
             req = Request(info["href"], method="PUT", data=stream, headers={
                 "Content-Length": str(installer["size"]), "Content-Type": "application/octet-stream",
             })
-            with self._opener.open(req, timeout=180) as response:
-                if response.status not in (201, 202):
-                    raise ValueError("Upload was not accepted by Disk")
+            try:
+                with self._opener.open(req, timeout=60) as response:
+                    if response.status not in (201, 202):
+                        raise ValueError("Upload was not accepted by Disk")
+            except (TimeoutError, URLError) as error:
+                if not isinstance(getattr(error, "reason", error), TimeoutError):
+                    raise
+                # The uploader may have stored the bytes before the response timed out.
+                if self.metadata(path) is None:
+                    print("Upload timed out. Asking Disk to fetch the public GitHub asset.", flush=True)
+                    self.import_from_github(path, installer["github"])
+
+    def import_from_github(self, path, github):
+        if not github.startswith(f"https://github.com/{REPOSITORY}/releases/download/"):
+            raise ValueError("Unexpected release import source")
+        try:
+            info = self.api("POST", path, "/upload", url=github)
+            if info.get("method") != "GET" or not OPERATION.fullmatch(info.get("href", "")):
+                raise ValueError("Unexpected Disk operation URL")
+            for _ in range(30):
+                time.sleep(3)
+                status = self._request("GET", info["href"]).get("status")
+                if status == "success":
+                    return
+                if status != "in-progress":
+                    break
+        except HTTPError as error:
+            if error.code not in (400, 403, 405):
+                raise
+            # A grant may allow ordinary uploads but disallow imports.
+        raise OSError("Disk import unavailable or not yet complete")
 
     def publish(self, path):
         self.api("PUT", path, "/publish")
