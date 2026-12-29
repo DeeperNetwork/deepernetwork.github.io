@@ -82,10 +82,10 @@ class DownloadPagesTests(unittest.TestCase):
                 self.assertNotIn(":8443/tracker.js", html)
                 self.assertEqual(html.count('src="download-v8/download-help.js?'), 1)
                 self.assertLess(html.index('download-help.js?'), html.index('tracker.js?'))
-                self.assertLess(html.index('id="downloads"'), html.index('id="download-help"'))
-                self.assertLess(html.index('id="download-help"'), html.index('class="dls"'))
-                self.assertIn('href="#download-support"', html)
-                self.assertIn('id="download-support"', html)
+                self.assertNotIn('id="download-help"', html)
+                self.assertNotIn('href="#download-support"', html)
+                self.assertNotIn('Сообщить о проблеме', html)
+                self.assertRegex(html, r'<aside id="download-report"[^>]* hidden>')
                 self.assertIn('id="report-send" type="button" hidden', html)
                 for key, asset in published_downloads(release, raw).items():
                     self.assertIn(f'data-yandex="{key}" hidden data-yandex-share="https://disk.yandex.com/d/{key}" '

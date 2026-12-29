@@ -1,8 +1,7 @@
-// Always offer the site's existing support chats, even without analytics.
+// Offer help only after an attempt. Chat stays available without analytics.
 // Only the collector can attach a report to a real installer attempt.
 (() => {
   "use strict";
-  const open = document.getElementById("download-help");
   const panel = document.getElementById("download-report");
   const title = document.getElementById("report-title");
   const detail = document.getElementById("report-detail");
@@ -13,42 +12,30 @@
   const submit = send.textContent;
   const names = { windows: "Windows", mac_arm: "Mac (Apple Silicon)", mac_intel: "Mac (Intel)", android: "Android APK", linux: "Linux" };
   let current;
-  let opener;
-
-  function show(trigger) {
-    opener = trigger;
-    const source = current?.link;
-    panel.classList.toggle("on-left", !!source && source.getBoundingClientRect().left > window.innerWidth / 2);
-    panel.hidden = false;
-    open.setAttribute("aria-expanded", "true");
-  }
 
   function dismiss() {
+    const trigger = current?.link;
     const restoreFocus = panel.contains(document.activeElement);
-    panel.hidden = true;
-    open.setAttribute("aria-expanded", "false");
-    if (restoreFocus) opener.focus({ preventScroll: true });
+    panel.hidden = send.hidden = true;
+    current = null;
+    if (restoreFocus) trigger?.focus({ preventScroll: true });
   }
 
-  open.setAttribute("aria-controls", panel.id);
-  open.setAttribute("aria-expanded", "false");
-  open.addEventListener("click", event => {
-    event.preventDefault();
-    show(open);
-    panel.focus({ preventScroll: true });
-  });
   close.addEventListener("click", dismiss);
   document.addEventListener("keydown", event => {
     if (!panel.hidden && event.key === "Escape") dismiss();
   });
 
   // Keep the selected card's other choices visible above the mobile panel.
-  // A cold Disk lookup can change the panel's height after the first paint.
-  function revealChoices(link) {
+  function show(link, failure) {
+    title.textContent = question;
+    detail.textContent = failure ? "Яндекс Диск недоступен. Попробуйте скачать с GitHub." : chat;
+    panel.classList.toggle("on-left", link.getBoundingClientRect().left > window.innerWidth / 2);
+    panel.hidden = false;
     const choices = link.closest(".acts");
     if (!choices || window.innerWidth > 820) return;
     requestAnimationFrame(() => {
-      if (current.link !== link || panel.hidden || opener !== link) return;
+      if (current?.link !== link || panel.hidden) return;
       const rect = choices.getBoundingClientRect();
       const overlap = rect.bottom + 10 - panel.getBoundingClientRect().top;
       const room = rect.top - parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
@@ -59,26 +46,29 @@
   document.addEventListener("click", event => {
     const link = event.target.closest?.("a");
     if (!link?.dataset.platform) {
-      if (link?.getAttribute("href") === "#downloads" && !panel.hidden) dismiss();
+      if (link?.getAttribute("href") === "#downloads" && current) dismiss();
       return;
     }
-    current = { link };
-    title.textContent = question;
-    detail.textContent = link.hasAttribute("aria-busy") ? "Готовим ссылку Яндекс Диска…" : chat;
+    // A pending lookup already has an inline progress indicator on its card.
+    const pending = link.hasAttribute("aria-busy");
+    current = { link, pending };
     send.hidden = true;
-    show(link);
-    revealChoices(link);
+    if (pending) panel.hidden = true;
+    else show(link);
   });
 
   document.addEventListener("dpn:disk-result", ({ detail: result }) => {
-    if (current?.link !== result.link) return;
-    detail.textContent = result.failure ? "Яндекс Диск недоступен. Попробуйте скачать с GitHub." : chat;
-    revealChoices(result.link);
+    if (current?.link !== result.link || !current.pending) return;
+    current.pending = false;
+    show(result.link, result.failure);
   });
 
-  document.addEventListener("dpn:report-ready", ({ detail: { link, report } }) => {
+  document.addEventListener("dpn:report-ready", ({ detail: { link, report, failure } }) => {
     if (current?.link !== link) return;
     current.report = report;
+    if (failure) {
+      title.textContent = failure === "offline" ? "Нет подключения к интернету" : "Не удалось начать загрузку";
+    }
     const platform = names[link.dataset.yandex || link.dataset.download];
     detail.textContent = platform + " · " + (link.dataset.yandex ? "Яндекс Диск" : "GitHub");
     send.textContent = submit;

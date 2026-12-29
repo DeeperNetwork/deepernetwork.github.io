@@ -114,10 +114,12 @@
   }
 
   const pending = new WeakMap();
-  function offerFeedback(link, fail) {
+  function offerFeedback(link, fail, failure = "") {
+    // A detected error and an explicit report refer to the same attempt.
+    if (failure) fail(failure);
     if (!window.fetch) return;
     document.dispatchEvent(new CustomEvent("dpn:report-ready", {
-      detail: { link, report: () => fail("reported") },
+      detail: { link, failure, report: () => fail("reported") },
     }));
   }
 
@@ -125,8 +127,7 @@
     const fail = pending.get(detail.link);
     if (!fail) return;
     pending.delete(detail.link);
-    if (detail.failure) fail(detail.failure);
-    else offerFeedback(detail.link, fail);
+    offerFeedback(detail.link, fail, detail.failure);
   });
 
   const platforms = new Set(["windows", "mac_arm", "mac_intel", "android", "linux"]);
@@ -143,9 +144,9 @@
         // the user leaves for another installer is not a download failure.
         pending.set(link, fail);
       } else if (!disk && !link.href.startsWith("https://github.com/DeeperNetwork/dpn-app/releases/download/")) {
-        fail("invalid_link");
+        offerFeedback(link, fail, "invalid_link");
       } else if (navigator.onLine === false) {
-        fail("offline");
+        offerFeedback(link, fail, "offline");
       } else {
         offerFeedback(link, fail);
       }

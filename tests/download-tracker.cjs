@@ -36,7 +36,7 @@ function boot(site, settings = {}) {
       listeners[name] = event => { previous?.(event); handler(event); };
     },
     dispatchEvent(event) { listeners[event.type]?.(event); },
-    getElementById: element,
+    getElementById: id => id === "download-help" ? null : element(id),
     referrer: "https://vk.com/private?code=not_sent",
     querySelector: selector => selector === 'meta[name="dpn-installers"]' ? {content: settings.catalog} : null,
   };
@@ -167,16 +167,14 @@ test("transient collection errors retry only the same event, with a fixed upper 
   }
 });
 
-test("permanent help and chat fallback need no installer click or tracking permission", () => {
+test("no prompt on arrival or section shortcuts, chat fallback only after a platform attempt", () => {
   for (const settings of [{}, {doNotTrack: "1"}, {globalPrivacyControl: true}]) {
     const b = boot(sites[1], settings);
     const panel = b.element("download-report");
     assert.equal(panel.hidden, true);
-    b.element("download-help").press();
-    assert.equal(panel.hidden, false);
-    assert.equal(b.feedback(), undefined);
-    b.listeners.keydown({key: "Escape"});
+    b.click({}, false, "#downloads");
     assert.equal(panel.hidden, true);
+    assert.equal(b.feedback(), undefined);
     assert.equal(b.events().length, 0);
     b.click({download: "android"});
     assert.equal(panel.hidden, false);
@@ -184,18 +182,19 @@ test("permanent help and chat fallback need no installer click or tracking permi
       assert.equal(b.feedback(), undefined);
       assert.equal(b.events().length, 0);
     }
+    b.listeners.keydown({key:"Escape"});
+    assert.equal(panel.hidden, true);
+    assert.ok(b.events().every(event => !event.failure));
   }
 });
 
-test("mobile prompt reopens for the same installer, submits once and waits for acknowledgement", async () => {
+test("a mobile report appears after link preparation, submits once and waits for acknowledgement", async () => {
   const b = boot(sites[1]);
   const link = b.click({yandex: "android"}, true, "#downloads");
-  assert.equal(b.element("download-report").hidden, false);
+  assert.equal(b.element("download-report").hidden, true);
   assert.equal(b.feedback(), undefined);
   b.listeners["dpn:disk-result"]({detail: {link, failure: ""}});
-  b.element("report-close").press();
-  assert.equal(b.element("download-report").hidden, true);
-  b.element("download-help").press();
+  assert.equal(b.element("download-report").hidden, false);
   assert.match(b.element("report-detail").textContent, /Android APK · Яндекс Диск/);
   assert.equal(b.events().length, 1);
   const first = b.feedback().press();
@@ -253,4 +252,38 @@ test("only an explicit report includes the build's public installer catalog ID",
     b.listeners["dpn:disk-result"]({detail:{link, failure:"timeout"}});
     assert.equal(b.events().at(-1).installers, undefined);
   }
+});
+
+test("an observed Yandex failure can be explicitly reported on the same click", async () => {
+  for (const failure of ["timeout","limit","network","api","metadata","checksum","invalid_link","launch"]) {
+    const catalog = "a".repeat(32);
+    const b = boot(sites[1], {catalog});
+    const link = b.click({yandex:"android"}, true, "#downloads");
+    assert.equal(b.element("download-report").hidden, true);
+    b.listeners["dpn:disk-result"]({detail: {link, failure}});
+    assert.equal(b.element("download-report").hidden, false);
+    assert.match(b.element("report-detail").textContent, /Android APK · Яндекс Диск/);
+    const [first, automatic] = b.events();
+    assert.deepEqual(automatic, {...first, failure});
+    assert.equal(b.events().length, 2);
+    await b.feedback().press();
+    assert.deepEqual(b.events()[2], {...first, failure:"reported", installers:catalog});
+    b.element("report-close").press();
+    assert.equal(b.element("download-report").hidden, true);
+    assert.equal(b.events().length,3);
+  }
+});
+
+test("dismissing a prompt or returning to the list never submits or reopens a stale report", () => {
+  const b = boot(sites[1]);
+  b.click({download:"windows"});
+  b.element("report-close").press();
+  assert.equal(b.feedback(), undefined);
+  const link = b.click({yandex:"android"}, true, "#downloads");
+  b.click({},false,"#downloads");
+  b.listeners["dpn:disk-result"]({detail:{link, failure:""}});
+  assert.equal(b.element("download-report").hidden, true);
+  assert.equal(b.feedback(), undefined);
+  assert.equal(b.events().length, 2);
+  assert.ok(b.events().every(event=>!event.failure));
 });
