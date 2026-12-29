@@ -6,9 +6,9 @@ The [Russian page](https://deepernetwork.github.io/ru/) uses the [official Russi
 
 Pull requests build a `dpn-download-preview` artifact in GitHub Actions. Download and extract it, then open `ru/index.html` to preview the Russian page. Production deploys run on `main`.
 
-All Russian «Скачать DPN» shortcuts scroll to the platform cards. The device's card appears first. Windows, both Mac architectures, Linux and Android APK links go directly to the verified GitHub release, including when JavaScript is disabled. The build checks the original catalog URL against the manifest and probes the five GitHub downloads.
+All Russian «Скачать DPN» shortcuts scroll to the platform cards. The device's card appears first. Windows, both Mac architectures, Linux and Android APK use Yandex Disk as the primary download and show a direct GitHub release link as a backup. The build checks the original catalog URL against the manifest and probes the five GitHub downloads.
 
-The Yandex buttons use the public share as an identifier. When a button nears the viewport, the browser requests a signed file URL from Yandex without sending cookies or a referrer. The SHA-256 must match the published installer. A click with a fresh URL goes directly to the file. If the URL is missing or expired, the same click obtains a new one. A lookup failure shows an inline retry message and leaves the GitHub links usable. With JavaScript disabled, the primary GitHub links remain available.
+The Yandex buttons use the public share as an identifier. When a button nears the viewport, the browser requests a signed file URL from Yandex without sending cookies or a referrer. The SHA-256 must match the published installer. A click with a fresh URL goes directly to the file. If the URL is missing or expired, the same click obtains a new one. A lookup failure shows an inline retry message. Choosing GitHub while a lookup is pending prevents a second download. If JavaScript is disabled or a verified share is unavailable, the corresponding GitHub link is the primary action.
 
 ### Refresh Yandex Disk backups
 
