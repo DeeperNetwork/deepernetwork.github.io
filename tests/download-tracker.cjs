@@ -126,3 +126,21 @@ test("opt outs, local previews and English pages stay out of production", () => 
     assert.equal(b.requests.length, 0);
   }
 });
+
+test("transient collection errors retry only the same event, with a fixed upper bound", async () => {
+  for (const [status, attempts] of [[503, 3], [408, 3], [0, 3], [204, 1], [400, 1], [429, 1]]) {
+    const b = boot(sites[1]);
+    const sends = [];
+    b.context.window.setTimeout = callback => queueMicrotask(callback);
+    b.context.fetch = async (url, options) => {
+      sends.push([url, options.body]);
+      if (!status) throw Error("network");
+      return { status };
+    };
+    b.click({ download: "windows" });
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(sends.length, attempts);
+    assert.equal(new Set(sends.map(([,body]) => body)).size, 1);
+    assert.ok(sends.every(([url]) => url.endsWith("/collect")));
+  }
+});

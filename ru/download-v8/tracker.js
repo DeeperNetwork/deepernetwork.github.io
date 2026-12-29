@@ -53,7 +53,7 @@
   // An offline click can be delivered when this tab reconnects. Never persist
   // the queue, stall navigation, or request an installer just to test a link.
   const waiting = new Map();
-  function transmit(payload) {
+  async function transmit(payload, attempt = 0) {
     try {
       if (navigator.onLine === false) {
         if (waiting.size >= 32) waiting.delete(waiting.keys().next().value);
@@ -62,19 +62,27 @@
       }
       const body = JSON.stringify(payload);
       if (window.fetch) {
-        fetch(endpoint, {
+        const response = await fetch(endpoint, {
           method: "POST", body, headers: { "Content-Type": "text/plain" },
           keepalive: true, credentials: "omit", referrerPolicy: "strict-origin",
-        }).catch(() => {});
+          signal: payload.provider ? window.AbortSignal?.timeout?.(10000) : undefined,
+        });
+        if (!(response.status >= 500 || response.status === 408)) return;
       } else {
         navigator.sendBeacon?.(endpoint, body);
+        return;
       }
-    } catch { /* Analytics is optional. */ }
+    } catch { /* The collector may be unreachable even when the installer works. */ }
+    // Retry only transient telemetry errors. Preserve the click ID even if
+    // the response was lost after a successful write. Never retry a download.
+    if (payload.provider && attempt < 2 && window.setTimeout) {
+      window.setTimeout(() => transmit(payload, attempt + 1), attempt ? 8000 : 1500);
+    }
   }
   window.addEventListener("online", () => {
     const pending = Array.from(waiting.values());
     waiting.clear();
-    pending.forEach(transmit);
+    pending.forEach(payload => transmit(payload));
   });
 
   function send(event, provider) {
