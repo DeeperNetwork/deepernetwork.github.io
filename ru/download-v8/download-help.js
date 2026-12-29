@@ -5,6 +5,9 @@
   const panel = document.getElementById("download-report");
   const title = document.getElementById("report-title");
   const detail = document.getElementById("report-detail");
+  const note = document.getElementById("report-note");
+  const comment = document.getElementById("report-comment");
+  const count = document.getElementById("report-count");
   const send = document.getElementById("report-send");
   const close = document.getElementById("report-close");
   const question = title.textContent;
@@ -13,10 +16,24 @@
   const names = { windows: "Windows", mac_arm: "Mac (Apple Silicon)", mac_intel: "Mac (Intel)", android: "Android APK", linux: "Linux" };
   let current;
 
+  function updateCount() {
+    count.textContent = comment.value.length + "/" + comment.maxLength;
+  }
+  comment.addEventListener("input", updateCount);
+
+  // A draft belongs only to this download. Never carry it over to another link.
+  function clearReport() {
+    note.hidden = send.hidden = true;
+    comment.value = "";
+    comment.readOnly = false;
+    updateCount();
+  }
+
   function dismiss() {
     const trigger = current?.link;
     const restoreFocus = panel.contains(document.activeElement);
-    panel.hidden = send.hidden = true;
+    panel.hidden = true;
+    clearReport();
     current = null;
     if (restoreFocus) trigger?.focus({ preventScroll: true });
   }
@@ -52,7 +69,7 @@
     // A pending lookup already has an inline progress indicator on its card.
     const pending = link.hasAttribute("aria-busy");
     current = { link, pending };
-    send.hidden = true;
+    clearReport();
     if (pending) panel.hidden = true;
     else show(link);
   });
@@ -73,24 +90,24 @@
     detail.textContent = platform + " · " + (link.dataset.yandex ? "Яндекс Диск" : "GitHub");
     send.textContent = submit;
     send.disabled = false;
-    send.hidden = false;
+    note.hidden = send.hidden = false;
   });
 
   send.addEventListener("click", async () => {
     const attempt = current;
     if (!attempt?.report || send.disabled || send.hidden) return;
-    send.disabled = true;
+    comment.readOnly = send.disabled = true;
     send.textContent = "Отправляем…";
-    const accepted = await attempt.report();
+    const accepted = await attempt.report(comment.value.trim());
     if (current !== attempt) return;
     if (accepted) {
       title.textContent = "Спасибо! Команда DPN получила отчёт.";
-      send.hidden = true;
+      clearReport();
       attempt.report = null;
     } else {
       title.textContent = "Отправка не подтверждена";
       send.textContent = "Отправить ещё раз";
-      send.disabled = false;
+      comment.readOnly = send.disabled = false;
     }
   });
 })();

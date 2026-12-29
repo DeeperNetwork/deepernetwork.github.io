@@ -86,6 +86,10 @@ class DownloadPagesTests(unittest.TestCase):
                 self.assertNotIn('href="#download-support"', html)
                 self.assertNotIn('Сообщить о проблеме', html)
                 self.assertRegex(html, r'<aside id="download-report"[^>]* hidden>')
+                self.assertIn('<div id="report-note" hidden>', html)
+                self.assertIn('<label for="report-comment">', html)
+                self.assertRegex(html, r'<textarea id="report-comment"[^>]*maxlength="500"')
+                self.assertLess(html.index('id="report-comment"'), html.index('id="report-send"'))
                 self.assertIn('id="report-send" type="button" hidden', html)
                 for key, asset in published_downloads(release, raw).items():
                     self.assertIn(f'data-yandex="{key}" hidden data-yandex-share="https://disk.yandex.com/d/{key}" '

@@ -105,9 +105,12 @@
       transmit(payload);
       // A correction uses the same ID and attribution, even if another tab
       // has since changed the campaign. The server also deduplicates retries.
-      return reason => {
+      return (reason, comment) => {
         const correction = { ...payload, failure: reason };
-        if (reason === "reported" && /^[a-f0-9]{32}$/.test(installers)) correction.installers = installers;
+        if (reason === "reported") {
+          if (/^[a-f0-9]{32}$/.test(installers)) correction.installers = installers;
+          if (comment) correction.comment = comment;
+        }
         return transmit(correction);
       };
     } catch { return null; }
@@ -119,7 +122,7 @@
     if (failure) fail(failure);
     if (!window.fetch) return;
     document.dispatchEvent(new CustomEvent("dpn:report-ready", {
-      detail: { link, failure, report: () => fail("reported") },
+      detail: { link, failure, report: comment => fail("reported", comment) },
     }));
   }
 
