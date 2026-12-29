@@ -54,30 +54,35 @@
   // the queue, stall navigation, or request an installer just to test a link.
   const waiting = new Map();
   async function transmit(payload, attempt = 0) {
+    const manual = payload.failure === "reported";
     try {
       if (navigator.onLine === false) {
+        // A visible report has its own retry button. Do not silently queue it.
+        if (manual) return false;
         if (waiting.size >= 32) waiting.delete(waiting.keys().next().value);
         waiting.set(payload.event_id, payload);
-        return;
+        return false;
       }
       const body = JSON.stringify(payload);
       if (window.fetch) {
         const response = await fetch(endpoint, {
           method: "POST", body, headers: { "Content-Type": "text/plain" },
           keepalive: true, credentials: "omit", referrerPolicy: "strict-origin",
-          signal: payload.provider ? window.AbortSignal?.timeout?.(10000) : undefined,
+          signal: payload.provider ? window.AbortSignal?.timeout?.(manual ? 5000 : 10000) : undefined,
         });
-        if (!(response.status >= 500 || response.status === 408)) return;
+        if (!(response.status >= 500 || response.status === 408)) return response.status === 204;
       } else {
         navigator.sendBeacon?.(endpoint, body);
-        return;
+        return false;
       }
     } catch { /* The collector may be unreachable even when the installer works. */ }
     // Retry only transient telemetry errors. Preserve the click ID even if
     // the response was lost after a successful write. Never retry a download.
-    if (payload.provider && attempt < 2 && window.setTimeout) {
-      window.setTimeout(() => transmit(payload, attempt + 1), attempt ? 8000 : 1500);
+    if (payload.provider && attempt < (manual ? 1 : 2) && window.setTimeout) {
+      await new Promise(resolve => window.setTimeout(resolve, attempt ? 8000 : 1500));
+      return transmit(payload, attempt + 1);
     }
+    return false;
   }
   window.addEventListener("online", () => {
     const pending = Array.from(waiting.values());
@@ -105,19 +110,10 @@
 
   const pending = new WeakMap();
   function offerFeedback(link, fail) {
-    const card = link.closest(".dl");
-    if (!card || !fail) return;
-    const button = document.createElement("button");
-    const disk = Boolean(link.dataset.yandex);
-    button.type = "button";
-    button.className = "download-feedback";
-    button.textContent = "Сообщить о сбое загрузки с " + (disk ? "Яндекс Диска" : "GitHub");
-    button.addEventListener("click", () => {
-      button.disabled = true;
-      button.textContent = "Спасибо за отзыв. Попробуйте другую ссылку.";
-      fail("reported");
-    }, { once: true });
-    card.append(button);
+    if (!window.fetch) return;
+    document.dispatchEvent(new CustomEvent("dpn:report-ready", {
+      detail: { link, report: () => fail("reported") },
+    }));
   }
 
   document.addEventListener("dpn:disk-result", ({ detail }) => {
@@ -135,8 +131,6 @@
     const platform = link.dataset.yandex || link.dataset.download;
     if (platforms.has(platform)) {
       const disk = Boolean(link.dataset.yandex);
-      const card = link.closest(".dl");
-      card?.querySelector(".download-feedback")?.remove();
       const fail = send("download_" + platform, disk ? "yandex" : "github");
       if (!fail) return;
       if (disk && link.hasAttribute("aria-busy")) {
