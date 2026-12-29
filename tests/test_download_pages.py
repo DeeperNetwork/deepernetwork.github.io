@@ -65,7 +65,12 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertIn("download-v8/analytics.js", primary)
             self.assertFalse((github / ".sourcecraft").exists())
             self.assertFalse((mirror / "site/download-v8/analytics.js").exists())
+            self.assertEqual((mirror / "site/download-v8/tracker.js").read_bytes(),
+                             (github / "ru/download-v8/tracker.js").read_bytes())
+            self.assertNotIn("download-v8/tracker.js", (github / "index.html").read_text())
             for html in (primary, secondary):
+                self.assertEqual(html.count('src="download-v8/tracker.js?'), 1)
+                self.assertNotIn(":8443/tracker.js", html)
                 for key, asset in published_downloads(release, raw).items():
                     self.assertIn(f'data-yandex="{key}" hidden data-yandex-share="https://disk.yandex.com/d/{key}" '
                                   f'data-yandex-sha256="{asset["sha256"]}"', html)

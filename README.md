@@ -37,7 +37,13 @@ python3 scripts/build_download_pages.py /tmp/dpn-pages
 
 ## Russian mirror on Sourcecraft Sites
 
-The [Russian landing page](https://deepernetwork.sourcecraft.site/) is published at the organization root from [deepernetwork/deepernetwork](https://sourcecraft.dev/deepernetwork/deepernetwork). The [original repository](https://sourcecraft.dev/deepernetwork/dpn) keeps [the old path](https://deepernetwork.sourcecraft.site/dpn/) and [the old subdomain](https://dpn--deepernetwork.sourcecraft.site/) working. Both deployments use the root URL for sharing and QR codes. Each serves the page, scripts, images, fonts and video locally, omits analytics and retains the verified GitHub and Yandex Disk installer links.
+The [Russian landing page](https://deepernetwork.sourcecraft.site/) is published at the organization root from [deepernetwork/deepernetwork](https://sourcecraft.dev/deepernetwork/deepernetwork). The [original repository](https://sourcecraft.dev/deepernetwork/dpn) keeps [the old path](https://deepernetwork.sourcecraft.site/dpn/) and [the old subdomain](https://dpn--deepernetwork.sourcecraft.site/) working. Both deployments use the root URL for sharing and QR codes. Each serves the page, scripts, images, fonts and video locally and retains the verified GitHub and Yandex Disk installer links.
+
+### Russian installer metrics
+
+The local `download-v8/tracker.js` collects installer clicks on the published Russian pages. Sourcecraft sends only installer events, keeps its anonymous IDs in memory and excludes Google Analytics and code attribution. GitHub retains its previous first-party tracking. Both honor DNT and GPC for this collector. No invitation codes, signed URLs or download contents are sent to it.
+
+An installer attempt is identified by a random event ID. An observed failure or an explicit report from the user updates the same attempt. Link preparation, repeated taps while busy and download shortcuts do not count as separate attempts. Yandex lookup errors are observable before handoff. The browser does not expose the outcome of a native cross-origin download to the page. Neither site transfers the file again for analytics. Run `node --test tests/download-tracker.cjs` to check tracking behavior.
 
 **Sync DPN download pages** uses one verified release. After GitHub Pages passes its live checks, the `sourcecraft` job compares the same generated `site/` and `.sourcecraft/sites.yaml` with each deployment repository's `main` branch. It pushes only changes and verifies all three public URLs. Pull requests build a preview and have no deployment credentials. The GitHub revision comment stays off the mirror so unrelated commits do not trigger a mirror push.
 

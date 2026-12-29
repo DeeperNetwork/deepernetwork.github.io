@@ -62,16 +62,19 @@ async function diskUrl(link) {
     const response = await fetch(metadata, {
       signal: controller.signal, credentials: "omit", cache: "no-store", referrerPolicy: "no-referrer",
     });
-    if (!response.ok) return null;
+    if (!response.ok) return { failure: [429, 509].includes(response.status) ? "limit" : "api" };
     const file = await response.json();
+    if (!file || typeof file.sha256 !== "string") return { failure: "metadata" };
     if (file.sha256 !== link.dataset.yandexSha256) {
       link.hidden = true;
       link.removeAttribute("href");
-      return null;
+      return { failure: "checksum" };
     }
-    return /^https:\/\/downloader\.disk\.yandex\.(?:ru|net|com)\/disk\//i.test(file.file) ? file.file : null;
-  } catch {
-    return null;
+    return typeof file.file === "string" && /^https:\/\/downloader\.disk\.yandex\.(?:ru|net|com)\/disk\//i.test(file.file)
+      ? { url: file.file } : { failure: "invalid_link" };
+  } catch (error) {
+    if (controller.signal.aborted) return { failure: "timeout" };
+    return { failure: error instanceof SyntaxError ? "metadata" : "network" };
   } finally {
     clearTimeout(timeout);
   }
@@ -85,13 +88,14 @@ function enableDiskDownload(link) {
   function prepare() {
     if (link.hidden || ready()) return;
     if (!pending) {
-      pending = diskUrl(link).then(url => {
+      pending = diskUrl(link).then(({ url, failure }) => {
         if (link.hidden) github.classList.remove("backup");
         if (url) {
           link.href = url;
           expires = Date.now() + 60000;
           setTimeout(() => { if (!ready()) link.href = "#downloads"; }, 60000);
         }
+        return failure;
       }).finally(() => { pending = null; });
     }
     return pending;
@@ -119,14 +123,18 @@ function enableDiskDownload(link) {
     status.setAttribute("role", "status");
     status.textContent = "Готовим загрузку…";
     card.append(status);
-    await prepare();
+    const failure = await prepare();
     link.removeAttribute("aria-busy");
     // The user may have chosen GitHub or another installer during the lookup.
     if (!status.isConnected) return;
+    const finish = reason => document.dispatchEvent(new CustomEvent("dpn:disk-result", {
+      detail: { link, failure: reason },
+    }));
     if (!ready()) {
       status.textContent = link.hidden
         ? "Эта копия недоступна. Скачайте файл с GitHub."
         : "Яндекс Диск не отвечает. Попробуйте ещё раз или скачайте файл с GitHub.";
+      finish(failure || "invalid_link");
       return;
     }
     status.remove();
@@ -134,7 +142,15 @@ function enableDiskDownload(link) {
     const download = document.createElement("a");
     download.href = link.href;
     download.referrerPolicy = "no-referrer";
-    download.click();
+    try {
+      download.click();
+    } catch {
+      status.textContent = "Не удалось начать загрузку. Скачайте файл с GitHub.";
+      card.append(status);
+      finish("launch");
+      return;
+    }
+    finish("");
   });
 
   if (window.IntersectionObserver) {
