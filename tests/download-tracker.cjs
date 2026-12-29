@@ -19,12 +19,14 @@ function boot(site, settings = {}) {
   const elements = {};
   function element(id) {
     return elements[id] ||= {
-      id, hidden: ["download-report", "report-send"].includes(id),
+      id, hidden: ["download-report", "report-send", "report-note"].includes(id),
+      value: "", maxLength: 500,
       textContent: id, classList: { toggle() {} },
       getBoundingClientRect: () => ({ left: 0 }),
       setAttribute(name, value) { this[name] = value; },
       addEventListener(name, handler) {
         if (name === "click") this.press = () => handler({ preventDefault() {} });
+        if (name === "input") this.input = handler;
       },
       focus() { document.activeElement = this; },
       contains(child) { return this === child; },
@@ -180,6 +182,7 @@ test("no prompt on arrival or section shortcuts, chat fallback only after a plat
     assert.equal(panel.hidden, false);
     if (settings.doNotTrack || settings.globalPrivacyControl) {
       assert.equal(b.feedback(), undefined);
+      assert.equal(b.element("report-note").hidden, true);
       assert.equal(b.events().length, 0);
     }
     b.listeners.keydown({key:"Escape"});
@@ -207,9 +210,44 @@ test("a mobile report appears after link preparation, submits once and waits for
   assert.deepEqual(b.events()[1], { ...b.events()[0], failure: "reported" });
 });
 
+test("a comment is optional and only sent on a deliberate report for the current download", async () => {
+  for (const site of sites) {
+    const b = boot(site);
+    const field = b.element("report-comment");
+    const note = b.element("report-note");
+    const text = "Ошибка 503\nЗагрузка остановилась на 50 % 📱";
+    const link = b.click({yandex: "android"}, true, "#downloads");
+    assert.equal(note.hidden, true);
+    b.listeners["dpn:disk-result"]({detail: {link, failure:"timeout"}});
+    assert.equal(note.hidden, false);
+    field.value = " " + text + " ";
+    field.input();
+    assert.equal(b.element("report-count").textContent, field.value.length + "/500");
+    assert.ok(b.events().every(event => !("comment" in event)));
+    assert.ok(!JSON.stringify([...b.storage]).includes("Ошибка"));
+    const sent = b.feedback().press();
+    assert.equal(field.readOnly, true);
+    await sent;
+    assert.deepEqual(b.events().at(-1), {...b.events().at(-3), failure:"reported", comment:text});
+    assert.equal(field.value, "");
+    assert.equal(note.hidden, true);
+    b.click({download:"windows"});
+    field.value = "discard";
+    b.element("report-close").press();
+    assert.equal(field.value, "");
+    b.click({download:"mac_arm"});
+    field.value = " \n ";
+    await b.feedback().press();
+    assert.equal(b.events().at(-1).comment, undefined);
+    assert.equal(b.events().filter(e => e.comment).length, 1);
+  }
+});
+
 test("failed reports can be retried against the original ID and stale results leave the new choice alone", async () => {
   const b = boot(sites[1]);
   b.click({download: "mac_arm"});
+  const field = b.element("report-comment");
+  field.value = "Ошибка при скачивании";
   const sent = [];
   b.context.fetch = async (_, options) => {
     sent.push(JSON.parse(options.body));
@@ -218,15 +256,22 @@ test("failed reports can be retried against the original ID and stale results le
   await b.feedback().press();
   assert.doesNotMatch(b.element("report-title").textContent, /Спасибо/);
   assert.equal(b.feedback().disabled, false);
+  assert.equal(field.readOnly, false);
+  assert.equal(field.value, sent[0].comment);
   const retry = b.feedback().press();
   b.click({yandex: "linux"});
+  assert.equal(field.value, "");
+  field.value = "Linux";
   await retry;
+  assert.equal(field.value, "Linux");
   assert.equal(sent[0].event_id, b.events()[0].event_id);
   assert.deepEqual(sent[0], sent[1]);
   assert.equal(b.feedback().disabled, false);
   assert.match(b.element("report-detail").textContent, /Linux · Яндекс Диск/);
   b.click({platform: "ios"}, false, "https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811");
   assert.equal(b.feedback(), undefined);
+  assert.equal(b.element("report-note").hidden, true);
+  assert.equal(field.value, "");
 });
 
 test("a late Yandex result never replaces feedback for a newer GitHub click", async () => {
