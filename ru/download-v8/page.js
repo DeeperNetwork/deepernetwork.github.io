@@ -78,6 +78,7 @@ async function diskUrl(link) {
 }
 
 function enableDiskDownload(link) {
+  const github = link.closest(".acts").querySelector(`a[data-download="${link.dataset.yandex}"]`);
   let pending;
   let expires = 0;
   const ready = () => Date.now() < expires;
@@ -85,6 +86,7 @@ function enableDiskDownload(link) {
     if (link.hidden || ready()) return;
     if (!pending) {
       pending = diskUrl(link).then(url => {
+        if (link.hidden) github.classList.remove("backup");
         if (url) {
           link.href = url;
           expires = Date.now() + 60000;
@@ -97,6 +99,7 @@ function enableDiskDownload(link) {
 
   link.href = "#downloads";
   link.hidden = false;
+  github.classList.add("backup");
   link.addEventListener("pointerenter", prepare);
   link.addEventListener("focus", prepare);
   link.addEventListener("click", async event => {
@@ -118,6 +121,8 @@ function enableDiskDownload(link) {
     card.append(status);
     await prepare();
     link.removeAttribute("aria-busy");
+    // The user may have chosen GitHub or another installer during the lookup.
+    if (!status.isConnected) return;
     if (!ready()) {
       status.textContent = link.hidden
         ? "Эта копия недоступна. Скачайте файл с GitHub."
@@ -249,6 +254,7 @@ document.addEventListener("click", event => {
   if (item.hasAttribute("data-copy")) {
     copyCode(item);
   } else if (item.dataset.platform) {
+    if (!item.hasAttribute("data-yandex")) item.closest(".dl")?.querySelector(".disk-status")?.remove();
     // Preserve invitation attribution without cancelling the user's native click.
     if (fallbackCopy(code)) confirmCopy(item);
     else copyCode(item);

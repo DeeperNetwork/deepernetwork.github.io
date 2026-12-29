@@ -132,7 +132,7 @@ class DownloadPagesTests(unittest.TestCase):
                 self.assertIn(f'data-download="{key}" href="{asset["github"]}"', new)
                 self.assertEqual(new.count(asset["github"]), 1)
             if russian:
-                self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK</a>', new)
+                self.assertIn(f'href="{downloads["android"]["github"]}">Скачать APK ', new)
                 self.assertEqual(len(re.findall(r'data-yandex="[^"]+" hidden', new)), 5)
                 self.assertNotIn("data-yandex-share", new)
                 self.assertNotIn(OFFICIAL, new)
@@ -146,7 +146,7 @@ class DownloadPagesTests(unittest.TestCase):
             preserved = r'href="(?:https://(?:testflight\.apple\.com|apps\.apple\.com|play\.google\.com)/|#iphone-guide)[^"]*"'
             self.assertEqual(re.findall(preserved, new), re.findall(preserved, old))
 
-    def test_all_russian_installers_have_independent_public_shares(self):
+    def test_russian_cards_put_yandex_first_and_keep_direct_github_backups(self):
         downloads = published_downloads(*fixture())
         shares = {key: f"https://disk.yandex.com/d/{key}" for key in downloads}
         ru = (ROOT / "ru/index.html").read_text()
@@ -159,10 +159,23 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertIn(f'data-download="{key}" href="{asset["github"]}"', card)
             self.assertIn(f'data-platform="{key.replace("_", "-")}-yandex" data-yandex="{key}" '
                           f'hidden data-yandex-share="{share}" data-yandex-sha256="{asset["sha256"]}" referrerpolicy="no-referrer"', card)
+            self.assertLess(card.index(f'data-yandex="{key}"'), card.index('data-download='))
+            yandex = card.split(f'data-yandex="{key}"', 1)[1].split("</a>", 1)[0]
+            github = card.split(f'data-download="{key}"', 1)[1].split("</a>", 1)[0]
+            self.assertIn("Яндекс Диск", yandex)
+            self.assertIn("GitHub", github)
+            self.assertIn("резерв", github)
+            self.assertNotIn(" hidden", github)
+            if key in ("mac_arm", "mac_intel"):
+                chip = "Apple Silicon" if key == "mac_arm" else "Intel"
+                self.assertIn(chip, yandex)
+                self.assertIn(chip, github)
             self.assertEqual(page.count(share), 1)
             self.assertNotIn(share, backups)
             self.assertEqual(page.count(asset["github"]), 1)
         self.assertIn(f'href="https://github.com/{REPOSITORY}/releases/latest"', backups)
+        self.assertIn("Если загрузка с Яндекс Диска не началась", backups)
+        self.assertLess(cards.index('data-yandex="android"'), cards.index('data-platform="android-play"'))
         self.assertNotIn('href="https://disk.yandex.', page)
         self.assertNotIn("disk.yandex", render((ROOT / "index.html").read_text(), downloads, False, shares))
         without_mirror = render(page, downloads, True)
