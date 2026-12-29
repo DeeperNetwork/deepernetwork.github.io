@@ -539,6 +539,12 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
 .dl .acts a[hidden] { display: none }
 .dl .acts a[aria-busy] { cursor: progress; opacity: .72 }
 .dl .disk-status { grid-column: 1 / -1; color: var(--body); font-size: 13px; line-height: 1.4 }
+.dl .download-feedback {
+  grid-column: 1 / -1; padding: 8px 0; background: none; border: 0;
+  color: var(--blue-deep); font: inherit; font-size: 13px; line-height: 1.4;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}
+.dl .download-feedback:disabled { color: var(--body); text-decoration: none; cursor: default }
 @media (min-width: 1200px) {
   .dl { padding-inline: 14px }
   .dl em { min-height: 2.8em; text-wrap: balance }
