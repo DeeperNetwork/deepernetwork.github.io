@@ -71,6 +71,13 @@ class DownloadPagesTests(unittest.TestCase):
             for html in (primary, secondary):
                 self.assertEqual(html.count('src="download-v8/tracker.js?'), 1)
                 self.assertNotIn(":8443/tracker.js", html)
+                self.assertEqual(html.count('src="download-v8/download-help.js?'), 1)
+                self.assertLess(html.index('download-help.js?'), html.index('tracker.js?'))
+                self.assertLess(html.index('id="downloads"'), html.index('id="download-help"'))
+                self.assertLess(html.index('id="download-help"'), html.index('class="dls"'))
+                self.assertIn('href="#download-support"', html)
+                self.assertIn('id="download-support"', html)
+                self.assertIn('id="report-send" type="button" hidden', html)
                 for key, asset in published_downloads(release, raw).items():
                     self.assertIn(f'data-yandex="{key}" hidden data-yandex-share="https://disk.yandex.com/d/{key}" '
                                   f'data-yandex-sha256="{asset["sha256"]}"', html)

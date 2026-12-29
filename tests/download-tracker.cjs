@@ -6,6 +6,7 @@ const { webcrypto } = require("node:crypto");
 const vm = require("node:vm");
 
 const code = readFileSync(join(__dirname, "../ru/download-v8/tracker.js"), "utf8");
+const help = readFileSync(join(__dirname, "../ru/download-v8/download-help.js"), "utf8");
 const sites = [
   "https://deepernetwork.github.io/ru/",
   "https://deepernetwork.sourcecraft.site/",
@@ -14,36 +15,57 @@ const sites = [
 ];
 function boot(site, settings = {}) {
   const requests = [], listeners = {}, storage = new Map();
-  let feedback;
   const navigator = { userAgent: "Android", onLine: true, ...settings };
+  const elements = {};
+  function element(id) {
+    return elements[id] ||= {
+      id, hidden: ["download-report", "report-send"].includes(id),
+      textContent: id, classList: { toggle() {} },
+      getBoundingClientRect: () => ({ left: 0 }),
+      setAttribute(name, value) { this[name] = value; },
+      addEventListener(name, handler) {
+        if (name === "click") this.press = () => handler({ preventDefault() {} });
+      },
+      focus() { document.activeElement = this; },
+      contains(child) { return this === child; },
+    };
+  }
   const document = {
-    addEventListener(name, handler) { listeners[name] = handler; },
-    createElement() { return {
-      addEventListener(_, handler) { this.press = handler; },
-      remove() { feedback = null; },
-    }; },
+    addEventListener(name, handler) {
+      const previous = listeners[name];
+      listeners[name] = event => { previous?.(event); handler(event); };
+    },
+    dispatchEvent(event) { listeners[event.type]?.(event); },
+    getElementById: element,
     referrer: "https://vk.com/private?code=not_sent",
     querySelector: () => null,
   };
-  const card = { append(button) { feedback = button; }, querySelector: () => feedback };
   const fetch = (url, options) => {
     requests.push({ url, ...options, payload: JSON.parse(options.body) });
-    return Promise.resolve();
+    return Promise.resolve({ status: 204 });
   };
   const context = vm.createContext({
-    window: { addEventListener: document.addEventListener, fetch },
+    window: { addEventListener: document.addEventListener, fetch, innerWidth: 390 },
+    CustomEvent: class { constructor(type, {detail}) { this.type = type; this.detail = detail; } },
     navigator, fetch, document, location: new URL(site + "?s=vk&code=not_sent"),
     localStorage: { setItem: (k,v) => storage.set(k,v), getItem: k => storage.get(k) },
     URL, URLSearchParams, crypto: webcrypto,
   });
+  vm.runInContext(help, context);
   vm.runInContext(code, context);
   vm.runInContext(code, context);
   return {
     requests, listeners, navigator, storage, context,
     events: () => requests.map(r => r.payload),
-    feedback: () => feedback,
+    element,
+    feedback: () => !element("report-send").hidden ? element("report-send") : undefined,
     click(dataset, busy = false, href = "https://github.com/DeeperNetwork/dpn-app/releases/download/v/installer.exe") {
-      const link = { dataset, href, closest: () => card, hasAttribute: name => name === "aria-busy" && busy };
+      if (dataset.yandex || dataset.download) dataset.platform ||= dataset.yandex || dataset.download;
+      const link = {
+        dataset, href, closest: () => null, getAttribute: () => href,
+        getBoundingClientRect: () => ({ left: 0 }),
+        hasAttribute: name => name === "aria-busy" && busy,
+      };
       listeners.click?.({ target: { closest: () => link } });
       return link;
     },
@@ -143,4 +165,77 @@ test("transient collection errors retry only the same event, with a fixed upper 
     assert.equal(new Set(sends.map(([,body]) => body)).size, 1);
     assert.ok(sends.every(([url]) => url.endsWith("/collect")));
   }
+});
+
+test("permanent help and chat fallback need no installer click or tracking permission", () => {
+  for (const settings of [{}, {doNotTrack: "1"}, {globalPrivacyControl: true}]) {
+    const b = boot(sites[1], settings);
+    const panel = b.element("download-report");
+    assert.equal(panel.hidden, true);
+    b.element("download-help").press();
+    assert.equal(panel.hidden, false);
+    assert.equal(b.feedback(), undefined);
+    b.listeners.keydown({key: "Escape"});
+    assert.equal(panel.hidden, true);
+    assert.equal(b.events().length, 0);
+    b.click({download: "android"});
+    assert.equal(panel.hidden, false);
+    if (settings.doNotTrack || settings.globalPrivacyControl) {
+      assert.equal(b.feedback(), undefined);
+      assert.equal(b.events().length, 0);
+    }
+  }
+});
+
+test("mobile prompt reopens for the same installer, submits once and waits for acknowledgement", async () => {
+  const b = boot(sites[1]);
+  const link = b.click({yandex: "android"}, true, "#downloads");
+  assert.equal(b.element("download-report").hidden, false);
+  assert.equal(b.feedback(), undefined);
+  b.listeners["dpn:disk-result"]({detail: {link, failure: ""}});
+  b.element("report-close").press();
+  assert.equal(b.element("download-report").hidden, true);
+  b.element("download-help").press();
+  assert.match(b.element("report-detail").textContent, /Android APK · Яндекс Диск/);
+  assert.equal(b.events().length, 1);
+  const first = b.feedback().press();
+  b.feedback().press();
+  assert.equal(b.events().length, 2);
+  assert.equal(b.feedback().disabled, true);
+  await first;
+  assert.equal(b.feedback(), undefined);
+  assert.match(b.element("report-title").textContent, /Спасибо/);
+  assert.deepEqual(b.events()[1], { ...b.events()[0], failure: "reported" });
+});
+
+test("failed reports can be retried against the original ID and stale results leave the new choice alone", async () => {
+  const b = boot(sites[1]);
+  b.click({download: "mac_arm"});
+  const sent = [];
+  b.context.fetch = async (_, options) => {
+    sent.push(JSON.parse(options.body));
+    return {status: sent.length === 1 ? 429 : 204};
+  };
+  await b.feedback().press();
+  assert.doesNotMatch(b.element("report-title").textContent, /Спасибо/);
+  assert.equal(b.feedback().disabled, false);
+  const retry = b.feedback().press();
+  b.click({yandex: "linux"});
+  await retry;
+  assert.equal(sent[0].event_id, b.events()[0].event_id);
+  assert.deepEqual(sent[0], sent[1]);
+  assert.equal(b.feedback().disabled, false);
+  assert.match(b.element("report-detail").textContent, /Linux · Яндекс Диск/);
+  b.click({platform: "ios"}, false, "https://apps.apple.com/us/app/dpn-beyond-vpn/id6748636811");
+  assert.equal(b.feedback(), undefined);
+});
+
+test("a late Yandex result never replaces feedback for a newer GitHub click", async () => {
+  const b = boot(sites[1]);
+  const early = b.click({yandex: "windows"}, true, "#downloads");
+  b.click({download: "mac_intel"});
+  b.listeners["dpn:disk-result"]({detail: {link: early, failure: ""}});
+  assert.match(b.element("report-detail").textContent, /Intel.*GitHub/);
+  await b.feedback().press();
+  assert.deepEqual(b.events()[2], {...b.events()[1], failure: "reported"});
 });

@@ -539,12 +539,45 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
 .dl .acts a[hidden] { display: none }
 .dl .acts a[aria-busy] { cursor: progress; opacity: .72 }
 .dl .disk-status { grid-column: 1 / -1; color: var(--body); font-size: 13px; line-height: 1.4 }
-.dl .download-feedback {
-  grid-column: 1 / -1; padding: 8px 0; background: none; border: 0;
-  color: var(--blue-deep); font: inherit; font-size: 13px; line-height: 1.4;
-  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+/* Keep help in the initial HTML, including when the collector is blocked. */
+#downloads .head { max-width: none }
+#downloads h2 { max-width: 760px }
+.download-intro { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 16px }
+.download-intro .lead { margin: 0 }
+#download-help {
+  display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px;
+  min-height: 50px; padding: 10px 20px; border-radius: 14px;
+  background: #fff3e6; color: #973600; border: 1px solid #f09a57;
+  font: 600 15px/1.3 var(--font); text-decoration: none;
 }
-.dl .download-feedback:disabled { color: var(--body); text-decoration: none; cursor: default }
+#download-help svg { flex: none }
+#download-help:hover, #download-help[aria-expanded=true] { background: #ffe4c7; border-color: #cc520e }
+#download-report {
+  position: fixed; z-index: 64; right: 24px; bottom: 24px; width: 368px;
+  max-height: 85vh; overflow: auto; padding: 16px 18px 4px;
+  background: #fff; border: 1px solid #f5c59f; border-top: 4px solid #e9691e;
+  border-radius: 20px; box-shadow: 0 10px 44px rgba(23,24,47,.22);
+}
+#download-report.on-left { left: 24px; right: auto }
+#download-report [role=status] { padding-right: 30px }
+#report-title { display: block; font: 600 18px/1.3 var(--font) }
+#report-detail { color: var(--body); font-size: 14px; line-height: 1.4; margin: 4px 0 0 }
+#report-close {
+  position: absolute; top: 4px; right: 4px; width: 44px; height: 44px;
+  border: 0; border-radius: 50%; color: var(--body); background: transparent; cursor: pointer;
+}
+#report-close:hover { background: var(--tint); color: var(--ink) }
+#report-send {
+  width: 100%; min-height: 48px; margin-top: 12px; padding: 8px 10px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  background: #bd4306; color: #fff; font: 600 15px/1.3 var(--font);
+}
+#report-send:hover { background: #9c3604 }
+#report-send:disabled { cursor: progress; background: var(--body) }
+.report-contacts { display: flex; align-items: center; flex-wrap: wrap; gap: 0 16px; font-size: 14px; color: var(--body) }
+.report-contacts a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; color: var(--blue-deep) }
+.report-contacts a:hover { text-decoration: underline }
+#download-report:not([hidden]) ~ .copy-status:not(:empty) { top: 12px; bottom: auto }
 @media (min-width: 1200px) {
   .dl { padding-inline: 14px }
   .dl em { min-height: 2.8em; text-wrap: balance }
@@ -554,7 +587,14 @@ a.mail{text-decoration:none;display:inline-flex;align-items:center;min-height:44
   #downloads > .wrap > .head { margin-bottom: 24px }
   #downloads .kicker { display: none }
   #downloads h2 { font-size: clamp(21px, 6vw, 26px); line-height: 1.2 }
-  #downloads .head .lead { margin-top: 8px; font-size: 14px; line-height: 1.45 }
+  .download-intro { flex-direction: column; align-items: stretch; gap: 12px; margin-top: 8px }
+  .download-intro .lead { max-width: none; font-size: 14px; line-height: 1.45 }
+  #download-report, #download-report.on-left {
+    left: 0; right: 0; bottom: 0; width: auto; border-radius: 20px 20px 0 0;
+    padding: 14px max(16px,env(safe-area-inset-right,0px)) calc(4px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  }
+  #download-report:not([hidden]) ~ .bar { display: none }
+  .report-contacts { justify-content: center; font-size: 13px; column-gap: 12px }
 }
 @media (max-width: 480px) {
   .dl strong { align-self: end }
