@@ -10,6 +10,7 @@
   window.__dpnSelfhostTracker = true;
   const endpoint = "https://stats.sustainableprojectsportfolio.space:8443/collect";
   const key = "dpn_analytics_v1";
+  const installers = document.querySelector('meta[name="dpn-installers"]')?.content;
   const incoming = new URLSearchParams(location.search).get("s") || "";
   const source = /^[a-z0-9][a-z0-9_-]{0,31}$/.test(incoming) ? incoming : "";
   let memory;
@@ -104,7 +105,11 @@
       transmit(payload);
       // A correction uses the same ID and attribution, even if another tab
       // has since changed the campaign. The server also deduplicates retries.
-      return reason => transmit({ ...payload, failure: reason });
+      return reason => {
+        const correction = { ...payload, failure: reason };
+        if (reason === "reported" && /^[a-f0-9]{32}$/.test(installers)) correction.installers = installers;
+        return transmit(correction);
+      };
     } catch { return null; }
   }
 

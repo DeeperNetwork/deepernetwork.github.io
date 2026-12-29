@@ -38,7 +38,7 @@ function boot(site, settings = {}) {
     dispatchEvent(event) { listeners[event.type]?.(event); },
     getElementById: element,
     referrer: "https://vk.com/private?code=not_sent",
-    querySelector: () => null,
+    querySelector: selector => selector === 'meta[name="dpn-installers"]' ? {content: settings.catalog} : null,
   };
   const fetch = (url, options) => {
     requests.push({ url, ...options, payload: JSON.parse(options.body) });
@@ -238,4 +238,19 @@ test("a late Yandex result never replaces feedback for a newer GitHub click", as
   assert.match(b.element("report-detail").textContent, /Intel.*GitHub/);
   await b.feedback().press();
   assert.deepEqual(b.events()[2], {...b.events()[1], failure: "reported"});
+});
+
+test("only an explicit report includes the build's public installer catalog ID", async () => {
+  for (const catalog of ["cdc2845642b874854ee8549814ef731d", "https://not_sent/?secret"]) {
+    const b = boot(sites[1], {catalog});
+    b.click({yandex:"android"}, false, "https://downloader.disk.yandex.ru/disk/not_sent");
+    await b.feedback().press();
+    assert.equal(b.events()[0].installers, undefined);
+    assert.equal(b.events()[1].installers, catalog.length === 32 ? catalog : undefined);
+    assert.equal(b.events()[0].event_id, b.events()[1].event_id);
+    assert.ok(b.requests.every(r => !r.body.includes("not_sent")));
+    const link = b.click({yandex:"linux"},true,"#downloads");
+    b.listeners["dpn:disk-result"]({detail:{link, failure:"timeout"}});
+    assert.equal(b.events().at(-1).installers, undefined);
+  }
 });

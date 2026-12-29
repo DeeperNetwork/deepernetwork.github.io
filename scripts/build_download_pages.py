@@ -239,9 +239,20 @@ def main():
         russian = name.startswith("ru/")
         shares = verified_yandex_shares(template, downloads, synced) if russian else None
         html = render(template, downloads, russian, shares)
-        if russian and mirror_output:
-            # The GitHub revision changes on unrelated pushes. Keep the mirror content-based.
-            write_sourcecraft_site(mirror_output, html)
+        if russian:
+            # Identify this exact set of public links. Reports never send a URL,
+            # invitation code, or temporary signed Disk link to the collector.
+            catalog = {key: {"version": asset["version"], "github": asset["github"],
+                             "yandex": shares.get(key) or None} for key, asset in downloads.items()}
+            raw = json.dumps(catalog, sort_keys=True, separators=(",", ":")).encode()
+            catalog_id = hashlib.sha256(raw).hexdigest()[:32]
+            metadata = f'<meta name="dpn-installers" content="{catalog_id}">'
+            html = html.replace("</head>", metadata + "\n</head>")
+            (output / "ru/installer-links.json").write_bytes(raw)
+            if mirror_output:
+                # Keep the mirror content-based when only the GitHub revision changes.
+                write_sourcecraft_site(mirror_output, html)
+                (mirror_output / "site/installer-links.json").write_bytes(raw)
         if revision:
             html += f"\n<!-- Site revision {revision} -->\n"
         (output / name).write_bytes(html.encode())

@@ -68,7 +68,16 @@ class DownloadPagesTests(unittest.TestCase):
             self.assertEqual((mirror / "site/download-v8/tracker.js").read_bytes(),
                              (github / "ru/download-v8/tracker.js").read_bytes())
             self.assertNotIn("download-v8/tracker.js", (github / "index.html").read_text())
+            catalog = (github / "ru/installer-links.json").read_bytes()
+            self.assertEqual(catalog, (mirror / "site/installer-links.json").read_bytes())
+            self.assertFalse((github / "installer-links.json").exists())
+            for key, asset in published_downloads(release, raw).items():
+                self.assertEqual(json.loads(catalog)[key], {
+                    "github": asset["github"], "version": asset["version"], "yandex": f"https://disk.yandex.com/d/{key}"
+                })
+            catalog_id = hashlib.sha256(catalog).hexdigest()[:32]
             for html in (primary, secondary):
+                self.assertIn(f'<meta name="dpn-installers" content="{catalog_id}">', html)
                 self.assertEqual(html.count('src="download-v8/tracker.js?'), 1)
                 self.assertNotIn(":8443/tracker.js", html)
                 self.assertEqual(html.count('src="download-v8/download-help.js?'), 1)
