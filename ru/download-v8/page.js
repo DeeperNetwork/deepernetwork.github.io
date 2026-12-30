@@ -177,6 +177,8 @@ function loadDesktopQr() {
   desktop.removeEventListener("change", loadDesktopQr);
   const url = new URL(document.querySelector('meta[property="og:url"]').content);
   url.searchParams.set("lang", "ru");
+  // A scan from the dashboard test visit must stay out of live traffic.
+  if (search.get("dpn_test") === "1") url.searchParams.set("dpn_test", "1");
   if (page.dataset.invitationCode) url.searchParams.set("code", page.dataset.invitationCode);
   if (campaign && campaign !== page.dataset.invitationCode) url.searchParams.set("registrationCode", campaign);
 

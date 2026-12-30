@@ -388,3 +388,24 @@ test("VK handoff only counts eligible opens and never waits for telemetry or acc
     }
   }
 });
+
+test("desktop QR scans preserve explicit test mode without carrying other query fields", () => {
+  const pageJS = readFileSync(join(__dirname, "../ru/download-v8/page.js"), "utf8");
+  for (const site of sites.slice(0,2)) {
+    for (const [query, expected] of [["", ""], ["&dpn_test=0", ""], ["&dpn_test=1", "&dpn_test=1"]]) {
+      let encoded;
+      const element = { dataset: {copy:"code"}, content:site, querySelector:()=>element, setAttribute(){}, pause(){} };
+      const document = {
+        documentElement:element, head:{append:s => s.onload()},
+        createElement:()=>({}), addEventListener(){}, getElementById:()=>null,
+        querySelectorAll:()=>[], querySelector:selector => selector.startsWith(".dl[") ? null : element,
+      };
+      vm.runInNewContext(pageJS, {
+        document, navigator:{userAgent:"Desktop"}, location:new URL(site+"?s=vk&extra=not_sent"+query),
+        matchMedia:()=>({matches:true,addEventListener(){},removeEventListener(){}}), URL, URLSearchParams,
+        window:{addEventListener(){}, qrcode:()=>({addData:url=>{encoded=url;}, make(){}, createSvgTag(){return "";}})},
+      });
+      assert.equal(encoded, site+"?lang=ru"+expected);
+    }
+  }
+});
