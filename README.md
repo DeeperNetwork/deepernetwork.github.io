@@ -53,7 +53,7 @@ An installer attempt is identified by a random event ID. An observed failure or 
 
 **Sync DPN download pages** uses one verified release. After GitHub Pages passes its live checks, the `sourcecraft` job compares the same generated `site/` and `.sourcecraft/sites.yaml` with each deployment repository's `main` branch. It pushes only changes and verifies all three public URLs. Pull requests build a preview and have no deployment credentials. The GitHub revision comment stays off the mirror so unrelated commits do not trigger a mirror push.
 
-To retry a failed sync, run **Sync DPN download pages** on `main`. Scheduled checks also retry the mirror when GitHub Pages is already up to date. Edit the Russian page here, since each sync replaces the managed site files.
+Each Sourcecraft fetch has a 60-second limit. Transient connection or HTTP errors get up to two retries after 10 and 20 seconds. A failed fetch stops that mirror before comparison and publishing. To retry a failed sync, run **Sync DPN download pages** on `main`. Scheduled checks also retry the mirror when GitHub Pages is already up to date. Edit the Russian page here, since each sync replaces the managed site files.
 
 The `sourcecraft-sites` GitHub environment allows deployments from `main`. Each [Sourcecraft token](https://sourcecraft.dev/portal/docs/en/sourcecraft/security/pat) has the **Repository developer** role for one repository. Renew each before expiration using `gh secret set <name> --env sourcecraft-sites`.
 
