@@ -170,11 +170,29 @@ jobs:
         id: compare
         env:
           SITE_REPO: ${{ matrix.repository }}
+          GIT_TERMINAL_PROMPT: '0'
         run: |
           test -s site/index.html && test -s .sourcecraft/sites.yaml || exit 1
           git init --quiet --initial-branch=main
           git remote add origin "https://git@git.sourcecraft.dev/deepernetwork/$SITE_REPO.git"
-          git fetch --depth=1 --no-tags origin main
+          # Retry only transient reads. Never compare or publish without a successful fetch.
+          for attempt in 1 2 3; do
+            if LC_ALL=C timeout 60s git fetch --depth=1 --no-tags origin main 2>"$RUNNER_TEMP/fetch.log"; then
+              break
+            else
+              status=$?
+            fi
+            cat "$RUNNER_TEMP/fetch.log" >&2
+            if (( status != 124 )) && ! grep -Eqi 'Failed to connect|Could not (connect|resolve host)|timed out|connection reset|returned error: (408|429|5[0-9]{2})' "$RUNNER_TEMP/fetch.log"; then
+              exit "$status"
+            fi
+            if (( attempt == 3 )); then
+              echo "::error::Could not fetch Sourcecraft $SITE_REPO after 3 attempts."
+              exit "$status"
+            fi
+            echo "::warning::Sourcecraft $SITE_REPO fetch failed on attempt $attempt. Retrying."
+            sleep "$((attempt * 10))"
+          done
           # Keep the downloaded files in the working tree and use the remote tree as the index.
           git reset --quiet --mixed FETCH_HEAD
           git add -A -- site .sourcecraft/sites.yaml
