@@ -1,4 +1,4 @@
-/* DPN's first-party collector. The mirror only measures installer attempts.
+/* DPN's first-party collector. Both Russian sites measure page views and installer attempts.
    No remote script is needed to render or use the download page. */
 (() => {
   "use strict";
@@ -9,7 +9,8 @@
   if (!github && !mirror && !alias) return;
   window.__dpnSelfhostTracker = true;
   const endpoint = "https://stats.sustainableprojectsportfolio.space:8443/collect";
-  const key = "dpn_analytics_v1";
+  const testing = new URLSearchParams(location.search).get("dpn_test") === "1";
+  const key = testing ? "dpn_analytics_test_v1" : "dpn_analytics_v1";
   const installers = document.querySelector('meta[name="dpn-installers"]')?.content;
   const incoming = new URLSearchParams(location.search).get("s") || "";
   const source = /^[a-z0-9][a-z0-9_-]{0,31}$/.test(incoming) ? incoming : "";
@@ -19,13 +20,11 @@
     return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
   }
 
-  // Preserve the GitHub tracker session. Keep mirror identifiers in memory only.
+  // Per-origin random visitor ID. Use tab memory if storage is unavailable.
   function state() {
     const now = Date.now();
     let value = memory;
-    if (github) {
-      try { value = JSON.parse(localStorage.getItem(key)) || value; } catch {}
-    }
+    try { value = JSON.parse(localStorage.getItem(key)) || value; } catch {}
     if (!value || typeof value.visitor !== "string" || !Number.isFinite(value.born) || now - value.born > 30 * 86400000) {
       value = { visitor: id(), born: now };
     }
@@ -35,9 +34,7 @@
     }
     value.last = now;
     memory = value;
-    if (github) {
-      try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
-    }
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
     return value;
   }
 
@@ -79,7 +76,7 @@
     } catch { /* The collector may be unreachable even when the installer works. */ }
     // Retry only transient telemetry errors. Preserve the click ID even if
     // the response was lost after a successful write. Never retry a download.
-    if (payload.provider && attempt < (manual ? 1 : 2) && window.setTimeout) {
+    if ((payload.provider || payload.event === "page_view") && attempt < (manual ? 1 : 2) && window.setTimeout) {
       await new Promise(resolve => window.setTimeout(resolve, attempt ? 8000 : 1500));
       return transmit(payload, attempt + 1);
     }
@@ -102,6 +99,7 @@
         event_id: id(), visitor_id: value.visitor, session_id: value.session,
         event, provider, channel: value.channel || "", path: location.pathname, referrer, device: device(),
       };
+      if (testing) payload.test = true;
       transmit(payload);
       // A correction uses the same ID and attribution, even if another tab
       // has since changed the campaign. The server also deduplicates retries.
@@ -165,6 +163,7 @@
     else if (url.hostname === "vk.cc" && url.pathname === "/d2nvkB") send("contact_vk");
   });
 
+  send("page_view");
   if (!github) return;
   document.addEventListener("dpn:copy-success", () => send("copy_code_success"));
   document.addEventListener("dpn:copy-failed", () => send("copy_code_failed"));
@@ -181,7 +180,6 @@
       send(goal);
     }, true);
   }
-  send("page_view");
   const image = document.querySelector("#activation-panel.activation-always-visible img");
   if (image && window.IntersectionObserver) {
     const observer = new IntersectionObserver(entries => {

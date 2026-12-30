@@ -1,7 +1,7 @@
 // The same download events and attribution window as the official download page.
 // Keep local builds and previews out of the production reports.
 (() => {
-  if (location.origin !== "https://deepernetwork.github.io") return;
+  if (location.origin !== "https://deepernetwork.github.io" || new URLSearchParams(location.search).get("dpn_test") === "1") return;
 
   const primary = "G-KR12C2KFB9";
   const company = "G-09H8P7XDTY";

@@ -191,7 +191,7 @@ def write_sourcecraft_site(output, html):
     """Generate the public site and its Sourcecraft configuration in a standalone tree."""
     html = html.replace("https://deepernetwork.github.io/ru/", SOURCECRAFT_URL)
     html = html.replace("../assets/video/", "assets/video/")
-    # The local tracker handles installer clicks on both sites. Google and
+    # The local tracker handles views and installer clicks on both sites. Google and
     # invitation attribution remain exclusive to the GitHub origin.
     html = re.sub(r'<script defer src="download-v8/analytics\.js[^"]*"></script>\n?', "", html)
     if f'<meta property="og:url" content="{SOURCECRAFT_URL}">' not in html:

@@ -14,7 +14,7 @@ const sites = [
   "https://dpn--deepernetwork.sourcecraft.site/",
 ];
 function boot(site, settings = {}) {
-  const requests = [], listeners = {}, storage = new Map();
+  const requests = [], views = [], listeners = {}, storage = settings.storage || new Map();
   const navigator = { userAgent: "Android", onLine: true, ...settings };
   const elements = {};
   function element(id) {
@@ -43,13 +43,14 @@ function boot(site, settings = {}) {
     querySelector: selector => selector === 'meta[name="dpn-installers"]' ? {content: settings.catalog} : null,
   };
   const fetch = (url, options) => {
-    requests.push({ url, ...options, payload: JSON.parse(options.body) });
+    const payload = JSON.parse(options.body);
+    (payload.event === "page_view" ? views : requests).push({ url, ...options, payload });
     return Promise.resolve({ status: 204 });
   };
   const context = vm.createContext({
     window: { addEventListener: document.addEventListener, fetch, innerWidth: 390 },
     CustomEvent: class { constructor(type, {detail}) { this.type = type; this.detail = detail; } },
-    navigator, fetch, document, location: new URL(site + "?s=vk&code=not_sent"),
+    navigator, fetch, document, location: new URL(site + "?s=vk&code=not_sent" + (settings.testing ? "&dpn_test=1" : "")),
     localStorage: { setItem: (k,v) => storage.set(k,v), getItem: k => storage.get(k) },
     URL, URLSearchParams, crypto: webcrypto,
   });
@@ -57,7 +58,7 @@ function boot(site, settings = {}) {
   vm.runInContext(code, context);
   vm.runInContext(code, context);
   return {
-    requests, listeners, navigator, storage, context,
+    requests, views, listeners, navigator, storage, context,
     events: () => requests.map(r => r.payload),
     element,
     feedback: () => !element("report-send").hidden ? element("report-send") : undefined,
@@ -90,9 +91,11 @@ test("four published entry points × five platforms × two providers, with no do
       assert.equal(disk.path, new URL(site).pathname);
       assert.equal(disk.channel, "vk");
     }
-    assert.equal(b.requests.length, site === sites[0] ? 11 : 10);
-    if (site !== sites[0]) assert.equal(b.storage.size, 0);
-    for (const r of b.requests) {
+    assert.equal(b.requests.length, 10);
+    assert.equal(b.views.length, 1);
+    assert.equal(b.views[0].payload.visitor_id, b.events()[0].visitor_id);
+    assert.equal(b.storage.size, 1);
+    for (const r of [...b.views, ...b.requests]) {
       assert.equal(r.url, "https://stats.sustainableprojectsportfolio.space:8443/collect");
       assert.equal(r.credentials, "omit");
       assert.equal(r.keepalive, true);
@@ -147,7 +150,7 @@ test("opt outs, local previews and English pages stay out of production", () => 
   for (const b of [boot(sites[0], { doNotTrack: "1" }), boot(sites[1], { globalPrivacyControl: true }),
     boot("https://deepernetwork.github.io/"), boot("http://localhost:8000/ru/"), boot(sites[1]+"other/")]) {
     b.click({ download: "linux" });
-    assert.equal(b.requests.length, 0);
+    assert.equal(b.requests.length + b.views.length, 0);
   }
 });
 
@@ -331,4 +334,57 @@ test("dismissing a prompt or returning to the list never submits or reopens a st
   assert.equal(b.feedback(), undefined);
   assert.equal(b.events().length, 2);
   assert.ok(b.events().every(event=>!event.failure));
+});
+
+test("views, installer clicks and corrections have a consistent, isolated test identity", () => {
+  for (const site of sites) {
+    const storage = new Map();
+    const regular = boot(site, {storage}).views[0].payload;
+    const testTab = boot(site, {storage, testing: true});
+    const testView = testTab.views[0].payload;
+    const revisit = boot(site, {storage}).views[0].payload;
+    assert.equal(revisit.visitor_id, regular.visitor_id);
+    assert.notEqual(revisit.event_id, regular.event_id);
+    assert.equal(revisit.test, undefined);
+    assert.notEqual(testView.visitor_id, regular.visitor_id);
+    assert.equal(testView.test, true);
+    testTab.click({ download: "linux" });
+    testTab.feedback().press();
+    assert.equal(testTab.events().length, 2);
+    for (const e of testTab.events()) {
+      assert.equal(e.test, true);
+      assert.equal(e.visitor_id, testView.visitor_id);
+    }
+  }
+});
+
+test("VK handoff only counts eligible opens and never waits for telemetry or accepts a target parameter", () => {
+  const html = readFileSync(join(__dirname, "../ru/download-v8/vk-yandex.html"), "utf8");
+  const target = "https://disk.yandex.com/d/nkIT88gJoZLv2A";
+  assert.ok(html.includes('content="0;url=' + target + '"'));
+  assert.ok(html.includes('href="' + target + '"'));
+  for (const [navigator, count] of [[{},1], [{doNotTrack:"1"},0], [{globalPrivacyControl:true},0],
+    [{userAgent:"VKShare; +https://vk.com/"},0], [{userAgent:"Googlebot/2.1"},0], [{blocked:true},0]]) {
+    const sent = [], redirected = [];
+    const fetch = (url, options) => {
+      if (navigator.blocked) throw Error("blocked");
+      sent.push(options);
+      return new Promise(() => {});
+    };
+    vm.runInNewContext(html.match(/<script>([\s\S]+?)<\/script>/)[1], {
+      location:{origin: new URL(sites[1]).origin, pathname:"/download-v8/vk-yandex.html",
+        search:"?dpn_test=1&url=not_sent", replace:url => redirected.push(url)},
+      document:{getElementById:() => ({href:target})}, window:{fetch}, fetch, navigator, URLSearchParams, crypto:webcrypto,
+    });
+    assert.deepEqual(redirected,[target]);
+    assert.equal(sent.length,count);
+    if (count) {
+      assert.equal(sent[0].keepalive,true);
+      assert.equal(sent[0].credentials,"omit");
+      const e = JSON.parse(sent[0].body);
+      assert.equal(e.test,true);
+      assert.equal(e.event,"vk_yandex");
+      assert.deepEqual(Object.keys(e).sort(),["event","event_id","path","test"]);
+    }
+  }
 });

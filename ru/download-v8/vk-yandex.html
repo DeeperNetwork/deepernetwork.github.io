@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin">
+  <title>Скачать DPN для Android · Яндекс Диск</title>
+  <noscript><meta http-equiv="refresh" content="0;url=https://disk.yandex.com/d/nkIT88gJoZLv2A"></noscript>
+  <style>
+    body { margin: 12vh auto; max-width: 30rem; padding: 1rem; text-align: center; font: 1rem/1.5 system-ui,sans-serif; color: #191c39 }
+    a { display:inline-block; padding:.75rem 1.3rem; background:#3057db; color:white; border-radius:.8rem; text-decoration:none }
+  </style>
+</head>
+<body>
+  <h1>DPN для Android</h1>
+  <p>Открываем Яндекс Диск… Если страница не открылась, нажмите кнопку ниже.</p>
+  <a id="apk" rel="noreferrer" href="https://disk.yandex.com/d/nkIT88gJoZLv2A">Перейти на Яндекс Диск</a>
+  <script>
+    function openDisk() {
+      const target = document.getElementById("apk").href;
+      try {
+        if (location.origin !== "https://deepernetwork.sourcecraft.site" ||
+            location.pathname !== "/download-v8/vk-yandex.html" ||
+            navigator.globalPrivacyControl || navigator.doNotTrack === "1" ||
+            /bot\b|crawler|spider|vkshare|preview|headless/i.test(navigator.userAgent)) return;
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        const body = JSON.stringify({
+          event_id: Array.from(bytes, n => n.toString(16).padStart(2, "0")).join(""),
+          event: "vk_yandex", path: location.pathname,
+          test: new URLSearchParams(location.search).get("dpn_test") === "1",
+        });
+        const url = "https://stats.sustainableprojectsportfolio.space:8443/collect";
+        if (window.fetch) {
+          fetch(url, { method: "POST", body, keepalive: true, credentials: "omit", referrerPolicy: "strict-origin" }).catch(() => {});
+        } else {
+          navigator.sendBeacon?.(url, body);
+        }
+      } catch { /* Metrics are optional. */ }
+      finally { location.replace(target); }
+    }
+    if (document.prerendering) document.addEventListener("prerenderingchange", openDisk, {once: true});
+    else openDisk();
+  </script>
+</body>
+</html>
